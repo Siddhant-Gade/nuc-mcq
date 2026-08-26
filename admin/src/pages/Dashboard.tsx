@@ -1,57 +1,28 @@
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DashboardStats, Batch, AuthorizationRequest } from '../types';
-import { getDashboardStats, getBatches, getAuthorizationRequests } from '../services';
+import { getDashboardStats, getBatches, getAuthorizationRequests, approveAuthorizationRequest, rejectAuthorizationRequest } from '../services';
 import { useLanguage } from '../contexts/LanguageContext';
+import {
+  StudentsIcon,
+  CheckIcon,
+  CrossIcon,
+  ClockIcon,
+  BatchIcon,
+  AdmitIcon,
+  BroadcastIcon,
+  AuthIcon,
+} from '../shared/icons';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './Dashboard.module.css';
 
-function StatIcon({ type }: { type: string }) {
-  const icons: Record<string, ReactNode> = {
-    students: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0H4Z" fill="currentColor"/></svg>
-    ),
-    active: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0H4Z" fill="currentColor"/><path d="M6 10l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    ),
-    pending: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5"/><path d="M10 6v4l2.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-    ),
-    batches: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M3 7l7-4 7 4-7 4-7-4Zm0 0v6l7 4m-7-4 7 4m0 0V7" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
-    ),
-  };
-  return icons[type] ?? null;
-}
+const AVATAR_COLORS = ['#1e3a8a', '#4f46e5', '#7c3aed', '#059669', '#d97706', '#dc2626'];
 
-function AuthRequestItem({ request }: { request: AuthorizationRequest }) {
-  const { t } = useLanguage();
-  return (
-    <li className={styles.authItem}>
-      <div className={styles.authItemHeader}>
-        <div>
-          <p className={styles.authName}>{request.studentName}</p>
-          <p className={styles.authPrn}>PRN: {request.prn}</p>
-        </div>
-        <span className={`${styles.authBadge} ${styles.authBadgePending}`}>{t('dashboard.pending')}</span>
-      </div>
-      <div className={styles.authItemFooter}>
-        <span className={styles.authDate}>{new Date(request.requestedAt).toLocaleDateString()}</span>
-      </div>
-    </li>
-  );
-}
-
-function batchStatusLabel(status: string) {
-  if (status === 'ACTIVE') return 'AVAILABLE';
-  return status;
-}
-
-function batchStatusClass(status: string) {
-  if (status === 'ACTIVE') return `${styles.batchBadge} ${styles.batchBadgeAvailable}`;
-  if (status === 'FULL') return `${styles.batchBadge} ${styles.batchBadgeFull}`;
-  return `${styles.batchBadge} ${styles.batchBadgeInactive}`;
+function getAvatarColor(str: string) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 export default function Dashboard() {
@@ -69,148 +40,228 @@ export default function Dashboard() {
     });
   }, []);
 
+  async function handleQuickApprove(id: string) {
+    await approveAuthorizationRequest(id);
+    setAuthRequests((prev) => prev.map((r) => r.id === id ? { ...r, status: 'APPROVED' } : r));
+    setStats((prev) => prev ? { ...prev, pendingAuthorizations: Math.max(0, prev.pendingAuthorizations - 1) } : prev);
+  }
+
+  async function handleQuickReject(id: string) {
+    await rejectAuthorizationRequest(id);
+    setAuthRequests((prev) => prev.map((r) => r.id === id ? { ...r, status: 'REJECTED' } : r));
+    setStats((prev) => prev ? { ...prev, pendingAuthorizations: Math.max(0, prev.pendingAuthorizations - 1) } : prev);
+  }
+
   if (!stats) {
-    // skeleton placeholder — replace with <SkeletonCard /> grid when design system provides it
-    return <div className={pageStyles.subtext} role="status" aria-live="polite">{t('common.loading')}</div>;
+    return (
+      <div className={pageStyles.subtext} role="status" aria-live="polite">
+        {t('common.loading')}
+      </div>
+    );
   }
 
   const availableCapacity = batches
     .filter((b) => b.status === 'ACTIVE')
     .reduce((sum, b) => sum + (b.capacity - b.enrolledCount), 0);
 
-  const activeBatchesCount = batches.filter((b) => b.status === 'ACTIVE').length;
   const pendingAuth = authRequests.filter((r) => r.status === 'PENDING');
+  const activeRate = stats.totalStudents > 0 ? Math.round((stats.activeStudents / stats.totalStudents) * 100) : 0;
 
   return (
     <div>
-      <div className={pageStyles.pageHeader}>
-        <h1 className={pageStyles.heading}>{t('dashboard.title')}</h1>
+      <div className={styles.dashboardHeader}>
+        <div>
+          <h1 className={styles.welcomeTitle}>{t('dashboard.title')}</h1>
+          <p className={styles.welcomeSubtitle}>Institute Operational Telemetry & Live Controls</p>
+        </div>
+        <div className={styles.quickActions}>
+          <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={() => navigate('/students/admit')}>
+            <AdmitIcon size={16} />
+            {t('students.addStudent')}
+          </button>
+          <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => navigate('/broadcasts')}>
+            <BroadcastIcon size={16} />
+            {t('broadcast.create')}
+          </button>
+        </div>
       </div>
 
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <div className={styles.statHeader}>
+          <div className={styles.statCardTop}>
             <div>
-              <p className={styles.statLabel}>{t('dashboard.totalStudents')}</p>
-              <h3 className={styles.statValue}>{stats.totalStudents.toLocaleString()}</h3>
+              <span className={styles.statLabel}>{t('dashboard.totalStudents')}</span>
+              <div className={styles.statValue}>{stats.totalStudents.toLocaleString()}</div>
             </div>
-            <div className={`${styles.statIcon} ${styles.statIconPrimary}`} aria-hidden="true">
-              <StatIcon type="students" />
+            <div className={`${styles.statIconWrap} ${styles.statIconPrimary}`}>
+              <StudentsIcon size={22} />
             </div>
           </div>
           <div className={styles.statFooter}>
-            <span className={styles.statSubtext}>{t('dashboard.enrolledAll')}</span>
+            <span>{t('dashboard.enrolledAll')}</span>
+            <span style={{ color: 'var(--color-success)', fontWeight: 600 }}>Active Roster</span>
           </div>
         </div>
 
         <div className={styles.statCard}>
-          <div className={styles.statHeader}>
+          <div className={styles.statCardTop}>
             <div>
-              <p className={styles.statLabel}>{t('dashboard.activeStudents')}</p>
-              <h3 className={styles.statValue}>{stats.activeStudents}</h3>
+              <span className={styles.statLabel}>{t('dashboard.activeStudents')}</span>
+              <div className={styles.statValue}>{stats.activeStudents.toLocaleString()}</div>
             </div>
-            <div className={`${styles.statIcon} ${styles.statIconSuccess}`} aria-hidden="true">
-              <StatIcon type="active" />
-            </div>
-          </div>
-          <div className={styles.statProgressBar} role="progressbar" aria-valuenow={stats.totalStudents > 0 ? Math.round((stats.activeStudents / stats.totalStudents) * 100) : 0} aria-valuemin={0} aria-valuemax={100} aria-label="Active students progress">
-            <div className={`${styles.statProgressFill} ${styles.statProgressSuccess}`} style={{ width: `${stats.totalStudents > 0 ? (stats.activeStudents / stats.totalStudents) * 100 : 0}%` }} />
-          </div>
-        </div>
-
-        <div className={styles.statCard}>
-          <div className={styles.statHeader}>
-            <div>
-              <p className={styles.statLabel}>{t('dashboard.pendingAuth')}</p>
-              <h3 className={styles.statValue}>{stats.pendingAuthorizations}</h3>
-            </div>
-            <div className={`${styles.statIcon} ${styles.statIconWarning}`} aria-hidden="true">
-              <StatIcon type="pending" />
-            </div>
-          </div>
-          <button className={styles.statLink} onClick={() => navigate('/authorization-requests')} aria-label={t('dashboard.reviewNow')}>
-            {t('dashboard.reviewNow')}
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path d="M2 6h8m0 0L7 3m3 3L7 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </button>
-        </div>
-
-        <div className={styles.statCard}>
-          <div className={styles.statHeader}>
-            <div>
-              <p className={styles.statLabel}>{t('dashboard.availableCapacity')}</p>
-              <h3 className={styles.statValue}>{availableCapacity}</h3>
-            </div>
-            <div className={`${styles.statIcon} ${styles.statIconInfo}`} aria-hidden="true">
-              <StatIcon type="batches" />
+            <div className={`${styles.statIconWrap} ${styles.statIconSuccess}`}>
+              <CheckIcon size={22} />
             </div>
           </div>
           <div className={styles.statFooter}>
-            <span className={styles.statSubtext}>{t('dashboard.openBatches').replace('open batches', `${activeBatchesCount} open batches`)}</span>
+            <span>{activeRate}% Participation</span>
+            <span style={{ color: 'var(--color-success)', fontWeight: 600 }}>↑ Nominal</span>
+          </div>
+        </div>
+
+        <div className={styles.statCard}>
+          <div className={styles.statCardTop}>
+            <div>
+              <span className={styles.statLabel}>{t('dashboard.pendingAuthorizations')}</span>
+              <div className={styles.statValue} style={{ color: stats.pendingAuthorizations > 0 ? 'var(--color-warning)' : 'inherit' }}>
+                {stats.pendingAuthorizations}
+              </div>
+            </div>
+            <div className={`${styles.statIconWrap} ${styles.statIconWarning}`}>
+              <ClockIcon size={22} />
+            </div>
+          </div>
+          <div className={styles.statFooter}>
+            <span>{t('dashboard.requiresReview')}</span>
+            {stats.pendingAuthorizations > 0 && (
+              <button
+                className={`${btnStyles.btn} ${btnStyles.btnGhost}`}
+                style={{ height: 'auto', padding: '0 0.375rem', fontSize: '0.6875rem' }}
+                onClick={() => navigate('/authorization-requests')}
+              >
+                Review &rarr;
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.statCard}>
+          <div className={styles.statCardTop}>
+            <div>
+              <span className={styles.statLabel}>{t('dashboard.batchesConfigured')}</span>
+              <div className={styles.statValue}>{stats.totalBatches}</div>
+            </div>
+            <div className={`${styles.statIconWrap} ${styles.statIconPurple}`}>
+              <BatchIcon size={22} />
+            </div>
+          </div>
+          <div className={styles.statFooter}>
+            <span>{availableCapacity} Seats Available</span>
+            <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Capacity OK</span>
           </div>
         </div>
       </div>
 
-      <div className={styles.bentoGrid}>
-        <div className={styles.batchPanel}>
+      <div className={styles.gridTwoCols}>
+        {/* Batch Capacity Heatmap */}
+        <div className={styles.panel}>
           <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false"><path d="M2 6l7-4 7 4-7 4-2-4Zm0 0v5l7 4m-7-4 7 4m0 0V6" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"/></svg>
-              {t('dashboard.batchOverview')}
-            </h3>
+            <div className={styles.panelTitle}>
+              <BatchIcon size={18} />
+              {t('dashboard.batchCapacity')}
+            </div>
+            <button className={styles.panelActionBtn} onClick={() => navigate('/batches')}>
+              Manage Batches &rarr;
+            </button>
           </div>
           <div className={styles.tableWrapper}>
-            <table className={styles.table}>
+            <table className={styles.batchTable}>
               <thead>
                 <tr>
-                  <th>{t('dashboard.batchName')}</th>
-                  <th className={styles.textCenter}>{t('dashboard.capacity')}</th>
-                  <th className={styles.textCenter}>{t('dashboard.enrolled')}</th>
-                  <th className={styles.textCenter}>{t('dashboard.remaining')}</th>
-                  <th>{t('dashboard.status')}</th>
+                  <th>{t('batches.name')}</th>
+                  <th>Seat Occupancy</th>
+                  <th>Remaining</th>
+                  <th>{t('batches.status')}</th>
                 </tr>
               </thead>
               <tbody>
                 {batches.map((b) => {
                   const remaining = b.capacity - b.enrolledCount;
+                  const pct = b.capacity > 0 ? Math.round((b.enrolledCount / b.capacity) * 100) : 0;
+                  const barColor = pct >= 95 ? 'var(--color-error)' : pct >= 75 ? 'var(--color-warning)' : 'var(--color-success)';
+
                   return (
                     <tr key={b.batchId}>
-                      <td className={styles.batchName}>{b.batchName}</td>
-                      <td className={styles.textCenter}>{b.capacity}</td>
-                      <td className={styles.textCenter}>{b.enrolledCount}</td>
-                      <td className={`${styles.textCenter} ${remaining === 0 ? styles.remainingZero : styles.remainingPositive}`}>
-                        {remaining}
+                      <td style={{ fontWeight: 600 }}>{b.batchName}</td>
+                      <td className={styles.batchCapacityCell}>
+                        <div className={styles.batchCapacityBar}>
+                          <div className={styles.batchCapacityFill} style={{ width: `${pct}%`, background: barColor }} />
+                        </div>
+                        <div className={styles.batchCapacityText}>
+                          <span>{b.enrolledCount} / {b.capacity}</span>
+                          <span>{pct}%</span>
+                        </div>
                       </td>
-                      <td><span className={batchStatusClass(b.status)}>{batchStatusLabel(b.status)}</span></td>
+                      <td style={{ fontWeight: 600, color: remaining === 0 ? 'var(--color-error)' : 'var(--color-on-surface)' }}>
+                        {remaining} {remaining === 1 ? 'seat' : 'seats'}
+                      </td>
+                      <td>
+                        <span className={`${pageStyles.status} ${b.status === 'ACTIVE' ? pageStyles.statusActive : b.status === 'FULL' ? pageStyles.statusFull : pageStyles.statusInactive}`}>
+                          <span className={pageStyles.statusDot} />
+                          {b.status}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <div className={styles.panelFooter}>
-            <button className={styles.panelLink} onClick={() => navigate('/batches')} aria-label={t('dashboard.viewAllBatches')}>{t('dashboard.viewAllBatches')}</button>
-          </div>
         </div>
 
-        <div className={styles.authPanel}>
+        {/* Pending Authorization Triage */}
+        <div className={styles.panel}>
           <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false"><path d="M4 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.25"/><path d="M6 6h6M6 9h6M6 12h3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+            <div className={styles.panelTitle}>
+              <AuthIcon size={18} />
               {t('dashboard.authRequests')}
-            </h3>
-          </div>
-          <div className={styles.authList}>
-            {pendingAuth.length === 0 && (
-              <div className={styles.emptyState}>{t('dashboard.noPending')}</div>
-            )}
-            {pendingAuth.map((r) => (
-              <AuthRequestItem key={r.id} request={r} />
-            ))}
-          </div>
-          <div className={styles.panelFooter}>
-            <button className={styles.panelLink} onClick={() => navigate('/authorization-requests')} aria-label={`${t('dashboard.viewAllRequests')} (${stats.pendingAuthorizations})`}>
-              {t('dashboard.viewAllRequests')} ({stats.pendingAuthorizations})
+            </div>
+            <button className={styles.panelActionBtn} onClick={() => navigate('/authorization-requests')}>
+              View Queue ({pendingAuth.length}) &rarr;
             </button>
+          </div>
+          <div className={styles.panelBody}>
+            {pendingAuth.length === 0 ? (
+              <div className={styles.emptyState}>
+                <CheckIcon size={36} color="var(--color-success)" style={{ marginBottom: '0.5rem' }} />
+                <div style={{ fontWeight: 600, color: 'var(--color-on-surface)' }}>{t('dashboard.noPending')}</div>
+                <div style={{ fontSize: '0.75rem', marginTop: '0.25rem' }}>All student re-authorizations are resolved</div>
+              </div>
+            ) : (
+              <ul className={styles.authList}>
+                {pendingAuth.slice(0, 3).map((req) => (
+                  <li key={req.id} className={styles.authItem}>
+                    <div className={styles.authItemLeft}>
+                      <div className={styles.authAvatar} style={{ background: getAvatarColor(req.studentName) }}>
+                        {req.studentName.charAt(0)}
+                      </div>
+                      <div>
+                        <div className={styles.authName}>{req.studentName}</div>
+                        <div className={styles.authMeta}>PRN: {req.prn} &middot; {new Date(req.requestedAt).toLocaleDateString()}</div>
+                      </div>
+                    </div>
+                    <div className={styles.authActions}>
+                      <button className={styles.rejectMiniBtn} onClick={() => handleQuickReject(req.id)} title="Reject">
+                        <CrossIcon size={14} strokeWidth={2.5} />
+                      </button>
+                      <button className={styles.approveMiniBtn} onClick={() => handleQuickApprove(req.id)} title="Approve">
+                        <CheckIcon size={14} strokeWidth={3} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>

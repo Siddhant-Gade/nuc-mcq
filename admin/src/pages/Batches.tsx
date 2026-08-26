@@ -5,13 +5,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import CreateBatchModal from '../components/CreateBatchModal';
 import ConfirmModal from '../components/ConfirmModal';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './Batches.module.css';
-
-function statusClass(status: string) {
-  if (status === 'ACTIVE') return `${styles.badge} ${styles.badgeActive}`;
-  if (status === 'FULL') return `${styles.badge} ${styles.badgeFull}`;
-  return `${styles.badge} ${styles.badgeInactive}`;
-}
 
 export default function Batches() {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -53,27 +48,27 @@ export default function Batches() {
 
   return (
     <div>
-      <div className={pageStyles.breadcrumb}>
+      <nav className={pageStyles.breadcrumb}>
         <span className={pageStyles.breadcrumbLink}>Admin</span>
         <span className={pageStyles.breadcrumbSeparator}>/</span>
         <span className={pageStyles.breadcrumbCurrent}>{t('batches.title')}</span>
-      </div>
+      </nav>
+
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={pageStyles.heading}>{t('batches.title')}</h1>
+          <h1 className={styles.heading}>{t('batches.title')}</h1>
           <p className={styles.subtext}>{t('batches.subtitle')}</p>
         </div>
-        <button className={styles.addBtn} onClick={() => setShowCreate(true)}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+        <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={() => setShowCreate(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           {t('batches.createBatch')}
         </button>
       </div>
 
       <div className={styles.filterBar}>
         <div className={styles.searchWrapper}>
-          <svg className={styles.searchIcon} width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.25"/>
-            <path d="m11 11 3 3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+          <svg className={styles.searchIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
           </svg>
           <input
             className={styles.searchInput}
@@ -90,41 +85,59 @@ export default function Batches() {
             <tr>
               <th>{t('batches.batchName')}</th>
               <th>{t('batches.batchId')}</th>
-              <th className={styles.textCenter}>{t('batches.capacity')}</th>
-              <th className={styles.textCenter}>{t('batches.enrolled')}</th>
-              <th className={styles.textCenter}>{t('batches.remaining')}</th>
+              <th style={{ textAlign: 'center' }}>Seat Utilization</th>
+              <th style={{ textAlign: 'center' }}>{t('batches.enrolled')} / {t('batches.capacity')}</th>
+              <th style={{ textAlign: 'center' }}>{t('batches.remaining')}</th>
               <th>{t('batches.status')}</th>
-              <th className={styles.thActions}>{t('batches.actions')}</th>
+              <th style={{ textAlign: 'right' }}>{t('batches.actions')}</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.length === 0 && (
-              <tr><td colSpan={7} className={styles.emptyRow}>{t('batches.noBatches')}</td></tr>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-on-surface-subtle)' }}>
+                  {t('batches.noBatches')}
+                </td>
+              </tr>
+            ) : (
+              filtered.map((b) => {
+                const remaining = b.capacity - b.enrolledCount;
+                const pct = b.capacity > 0 ? Math.round((b.enrolledCount / b.capacity) * 100) : 0;
+                const fillBg = pct >= 95 ? 'var(--color-error)' : pct >= 75 ? 'var(--color-warning)' : 'var(--color-success)';
+
+                return (
+                  <tr key={b.batchId}>
+                    <td className={styles.nameCell}>{b.batchName}</td>
+                    <td><span className={styles.idCell}>{b.batchId}</span></td>
+                    <td style={{ textAlign: 'center' }}>
+                      <div className={styles.capacityBar}>
+                        <div className={styles.capacityFill} style={{ width: `${pct}%`, background: fillBg }} />
+                      </div>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-on-surface-subtle)' }}>{pct}% Filled</span>
+                    </td>
+                    <td style={{ textAlign: 'center', fontWeight: 600 }}>{b.enrolledCount} / {b.capacity}</td>
+                    <td style={{ textAlign: 'center', fontWeight: 700, color: remaining === 0 ? 'var(--color-error)' : 'var(--color-success)' }}>
+                      {remaining}
+                    </td>
+                    <td>
+                      <span className={`${pageStyles.status} ${b.status === 'ACTIVE' ? pageStyles.statusActive : b.status === 'FULL' ? pageStyles.statusFull : pageStyles.statusInactive}`}>
+                        <span className={pageStyles.statusDot} />
+                        {b.status}
+                      </span>
+                    </td>
+                    <td className={styles.actionsCell}>
+                      <button
+                        className={styles.deleteBtn}
+                        title={t('batches.delete')}
+                        onClick={() => setDeleteTarget(b)}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
-            {filtered.map((b) => {
-              const remaining = b.capacity - b.enrolledCount;
-              return (
-                <tr key={b.batchId}>
-                  <td className={styles.nameCell}>{b.batchName}</td>
-                  <td className={styles.idCell}>{b.batchId}</td>
-                  <td className={styles.textCenter}>{b.capacity}</td>
-                  <td className={styles.textCenter}>{b.enrolledCount}</td>
-                  <td className={`${styles.textCenter} ${remaining === 0 ? styles.remainingZero : styles.remainingPositive}`}>
-                    {remaining}
-                  </td>
-                  <td><span className={statusClass(b.status)}>{b.status}</span></td>
-                  <td className={styles.actionsCell}>
-                    <button
-                      className={styles.deleteBtn}
-                      title={t('batches.delete')}
-                      onClick={() => setDeleteTarget(b)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M12.5 4.5l-.5 8.5a1 1 0 01-1 1h-6a1 1 0 01-1-1l-.5-8.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
           </tbody>
         </table>
       </div>

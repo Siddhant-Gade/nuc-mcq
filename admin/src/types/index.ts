@@ -134,3 +134,6 @@ export interface StudyMaterial {
   createdAt: string;
   publishedAt: string | null;
 }
+
+export type Theme = 'light' | 'dark' | 'system';
+export type Language = 'en' | 'mr' | 'hi';

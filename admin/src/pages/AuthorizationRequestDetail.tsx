@@ -4,19 +4,22 @@ import type { AuthorizationRequest, StudentProfile } from '../types';
 import { getAuthorizationRequestById, getStudentById, approveAuthorizationRequest, rejectAuthorizationRequest } from '../services';
 import { useLanguage } from '../contexts/LanguageContext';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './AuthorizationRequestDetail.module.css';
+
+const AVATAR_COLORS = ['#1e3a8a', '#4f46e5', '#7c3aed', '#059669', '#d97706', '#dc2626'];
+
+function getAvatarColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
 
 function formatDate(iso: string, lang: string) {
   const d = new Date(iso);
   const locale = lang === 'en' ? 'en-IN' : lang === 'mr' ? 'mr-IN' : 'hi-IN';
   return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }) + ' - ' +
     d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + ' IST';
-}
-
-function statusBadge(status: string) {
-  if (status === 'PENDING') return `${styles.statusBadge} ${styles.statusPending}`;
-  if (status === 'APPROVED') return `${styles.statusBadge} ${styles.statusApproved}`;
-  return `${styles.statusBadge} ${styles.statusRejected}`;
 }
 
 export default function AuthorizationRequestDetail() {
@@ -56,95 +59,121 @@ export default function AuthorizationRequestDetail() {
   }
 
   if (!request) {
-    return <div className={pageStyles.subtext}>{t('auth.noRequests')}</div>;
+    return (
+      <div>
+        <p>{t('auth.noRequests')}</p>
+        <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => navigate('/authorization-requests')} style={{ marginTop: '1rem' }}>
+          &larr; {t('authDetail.backToRequests')}
+        </button>
+      </div>
+    );
   }
 
-  const statusKey = request.status === 'PENDING' ? 'auth.pending' : request.status === 'APPROVED' ? 'auth.approved' : 'auth.rejected';
+  const isPending = request.status === 'PENDING';
 
   return (
     <div>
-      <nav className={styles.backLink}>
-        <a onClick={() => navigate('/authorization-requests')}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <div className={styles.backLink}>
+        <button className={styles.backBtn} onClick={() => navigate('/authorization-requests')}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6"/></svg>
           {t('authDetail.backToRequests')}
-        </a>
-      </nav>
+        </button>
+      </div>
 
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={pageStyles.heading}>{t('authDetail.title')}</h1>
+          <h1 className={styles.heading}>{t('authDetail.title')}</h1>
           <p className={styles.subtitle}>{t('authDetail.subtitle')}</p>
         </div>
-        <div className={statusBadge(request.status)}>
-          <span className={styles.statusDot} />
-          {t(statusKey)}
-        </div>
+        <span className={`${pageStyles.status} ${
+          request.status === 'PENDING' ? pageStyles.statusPending :
+          request.status === 'APPROVED' ? pageStyles.statusApproved : pageStyles.statusRejected
+        }`}>
+          <span className={pageStyles.statusDot} />
+          {t(`auth.${request.status.toLowerCase()}`)}
+        </span>
       </div>
 
       <div className={styles.bentoGrid}>
+        {/* Left Column: Student Identification */}
         <div className={styles.profileCard}>
           <div className={styles.profilePhotoWrap}>
             <div className={styles.profilePhoto}>
               {student?.photoPath ? (
                 <img src={student.photoPath} alt={request.studentName} />
               ) : (
-                <div className={styles.profileInitial}>{request.studentName.charAt(0)}</div>
+                <div className={styles.profileInitial} style={{ background: getAvatarColor(request.studentName) }}>
+                  {request.studentName.charAt(0)}
+                </div>
               )}
             </div>
           </div>
           <h2 className={styles.profileName}>{request.studentName}</h2>
-          <p className={styles.profileId}>ID: {request.studentId}</p>
+          <p className={styles.profileId}>PRN: {request.studentId}</p>
           <div className={styles.profileBatch}>
             <span className={styles.profileBatchLabel}>{t('authDetail.batch')}</span>
             <span className={styles.profileBatchValue}>{student?.batchId ?? 'N/A'}</span>
           </div>
         </div>
 
+        {/* Right Column: Hardware Security Diff & Action */}
         <div className={styles.detailsColumn}>
           <div className={styles.infoCard}>
             <h3 className={styles.cardTitle}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5"/><path d="M10 9v4M10 7v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-              {t('authDetail.requestInfo')}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="14" height="20" x="5" y="2" rx="2" /><line x1="12" x2="12.01" y1="18" y2="18" /></svg>
+              Hardware & Device Fingerprint Diff
             </h3>
-            <div className={styles.infoGrid}>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.requestType')}</p>
-                <p className={styles.infoValue}>{t('authDetail.deviceReauth')}</p>
+
+            <div className={styles.deviceDiffGrid}>
+              <div className={styles.deviceBox}>
+                <div className={styles.deviceBoxTitle}>
+                  <span>Previously Registered Device</span>
+                  <span style={{ color: 'var(--color-error)', fontWeight: 700 }}>REVOKING</span>
+                </div>
+                <div className={styles.deviceHardwareId}>DEV-9A8B-7C6D-01</div>
+                <div className={styles.deviceProp}>Platform: Windows App (Desktop)</div>
+                <div className={styles.deviceProp}>OS: Windows 11 Build 22631</div>
+                <div className={styles.deviceProp}>Last Activity: 3 days ago</div>
               </div>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.timestamp')}</p>
-                <p className={styles.infoValue}>{formatDate(request.requestedAt, language)}</p>
+
+              <div className={`${styles.deviceBox} ${styles.deviceBoxActive}`}>
+                <div className={styles.deviceBoxTitle}>
+                  <span style={{ color: 'var(--color-primary)' }}>New Requesting Device</span>
+                  <span style={{ color: 'var(--color-success)', fontWeight: 700 }}>INCOMING</span>
+                </div>
+                <div className={styles.deviceHardwareId}>DEV-3F2E-1D0C-88</div>
+                <div className={styles.deviceProp}>Platform: Android (Flutter Mobile)</div>
+                <div className={styles.deviceProp}>OS: Android 14.0 (ARM64)</div>
+                <div className={styles.deviceProp}>Requested: {formatDate(request.requestedAt, language)}</div>
               </div>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.prevDevice')}</p>
-                <p className={`${styles.infoValue} ${styles.mono}`}>DEV-9A8B-7C6D</p>
-              </div>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.newDevice')}</p>
-                <p className={`${styles.infoValue} ${styles.mono} ${styles.newDevice}`}>DEV-3F2E-1D0C</p>
-              </div>
+            </div>
+
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-on-surface-subtle)', background: 'var(--color-surface-container)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-lg)' }}>
+              <strong>Security Protocol Notice:</strong> Approving this request will immediately invalidate security tokens associated with the previous device hardware fingerprint and transfer full session authorization to the new device.
             </div>
           </div>
 
           <div className={styles.actionCard}>
             <div>
-              <p className={styles.actionTitle}>{t('authDetail.actionRequired')}</p>
-              <p className={styles.actionSubtitle}>{t('authDetail.actionDesc')}</p>
+              <div className={styles.actionTitle}>{t('authDetail.actionRequired')}</div>
+              <div className={styles.actionSubtitle}>{t('authDetail.actionDesc')}</div>
             </div>
             <div className={styles.actionButtons}>
-              {request.status === 'PENDING' ? (
+              {isPending ? (
                 <>
-                  <button className={styles.rejectBtn} onClick={handleReject}>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M13.5 4.5 4.5 13.5M4.5 4.5l9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                  <button className={`${btnStyles.btn} ${btnStyles.btnDanger}`} onClick={handleReject}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     {t('authDetail.reject')}
                   </button>
-                  <button className={styles.approveBtn} onClick={handleApprove}>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9.5l3.5 3.5 6.5-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  <button className={`${btnStyles.btn} ${btnStyles.btnSuccess}`} onClick={handleApprove}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                     {t('authDetail.approve')}
                   </button>
                 </>
               ) : (
-                <span className={styles.reviewedBadge}>{t('authDetail.reviewed')}</span>
+                <div style={{ fontWeight: 600, color: 'var(--color-on-surface-subtle)', fontSize: '0.875rem' }}>
+                  {t('authDetail.reviewed')} ({request.status})
+                </div>
               )}
             </div>
           </div>

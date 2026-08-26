@@ -5,12 +5,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import ConfirmModal from '../components/ConfirmModal';
 import StudyMaterialFormModal from '../components/StudyMaterialFormModal';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './StudyMaterials.module.css';
-
-function statusClass(status: string) {
-  if (status === 'PUBLISHED') return `${styles.badge} ${styles.badgePublished}`;
-  return `${styles.badge} ${styles.badgeDraft}`;
-}
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—';
@@ -24,10 +20,10 @@ function formatFileSize(bytes: number): string {
 }
 
 function fileTypeName(mime: string): string {
-  if (mime.includes('pdf')) return 'PDF';
-  if (mime.includes('wordprocessingml') || mime.includes('msword')) return 'DOC';
-  if (mime.includes('presentationml') || mime.includes('powerpoint')) return 'PPT';
-  return 'FILE';
+  if (mime.includes('pdf')) return 'PDF Document';
+  if (mime.includes('wordprocessingml') || mime.includes('msword')) return 'Word Doc';
+  if (mime.includes('presentationml') || mime.includes('powerpoint')) return 'PowerPoint';
+  return 'File';
 }
 
 export default function StudyMaterials() {
@@ -82,7 +78,7 @@ export default function StudyMaterials() {
           title: data.title,
           description: data.description,
           fileName: data.file.name,
-          fileType: data.file.type,
+          fileType: data.file.type || 'application/pdf',
           fileSize: data.file.size,
           status: action === 'publish' ? 'PUBLISHED' : 'DRAFT',
         });
@@ -127,19 +123,19 @@ export default function StudyMaterials() {
 
   return (
     <div>
-      <div className={pageStyles.breadcrumb}>
+      <nav className={pageStyles.breadcrumb}>
         <span className={pageStyles.breadcrumbLink}>Admin</span>
         <span className={pageStyles.breadcrumbSeparator}>/</span>
         <span className={pageStyles.breadcrumbCurrent}>{t('material.title')}</span>
-      </div>
+      </nav>
 
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={pageStyles.heading}>{t('material.title')}</h1>
+          <h1 className={styles.heading}>{t('material.title')}</h1>
           <p className={styles.subtext}>{t('material.subtitle')}</p>
         </div>
-        <button className={styles.addBtn} onClick={handleUpload}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+        <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={handleUpload}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           {t('material.upload')}
         </button>
       </div>
@@ -153,9 +149,8 @@ export default function StudyMaterials() {
 
       <div className={styles.filterBar}>
         <div className={styles.searchWrapper}>
-          <svg className={styles.searchIcon} width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.25"/>
-            <path d="m11 11 3 3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+          <svg className={styles.searchIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
           </svg>
           <input
             className={styles.searchInput}
@@ -172,40 +167,50 @@ export default function StudyMaterials() {
             <tr>
               <th>{t('material.titleHeader')}</th>
               <th>{t('material.fileName')}</th>
-              <th>{t('material.fileType')}</th>
+              <th>Type</th>
               <th>{t('material.fileSize')}</th>
               <th>{t('material.status')}</th>
               <th>{t('material.created')}</th>
-              <th className={styles.thActions}>{t('material.actions')}</th>
+              <th style={{ textAlign: 'right' }}>{t('material.actions')}</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.length === 0 && (
-              <tr><td colSpan={7} className={styles.emptyRow}>{t('material.noMaterials')}</td></tr>
-            )}
-            {filtered.map((m) => (
-              <tr key={m.id}>
-                <td className={styles.nameCell}>{m.title}</td>
-                <td className={styles.fileCell}>{m.fileName}</td>
-                <td><span className={styles.typeBadge}>{fileTypeName(m.fileType)}</span></td>
-                <td className={styles.sizeCell}>{formatFileSize(m.fileSize)}</td>
-                <td><span className={statusClass(m.status)}>{m.status === 'PUBLISHED' ? t('material.publishedStatus') : t('material.draft')}</span></td>
-                <td className={styles.dateCell}>{formatDate(m.createdAt)}</td>
-                <td className={styles.actionsCell}>
-                  {m.status === 'DRAFT' && (
-                    <button className={styles.publishBtn} title={t('material.publish')} onClick={() => handlePublish(m)}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    </button>
-                  )}
-                  <button className={styles.editBtn} title={t('material.edit')} onClick={() => handleEdit(m)}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M11.5 2.5l2 2M9 4.5l2 2M13 10l-1.5 1.5a1.41 1.41 0 0 1-2 0L7 9a1.41 1.41 0 0 1 0-2l5.5-5.5a1.41 1.41 0 0 1 2 0l1.5 1.5a1.41 1.41 0 0 1 0 2L11 8.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </button>
-                  <button className={styles.deleteBtn} title={t('material.delete')} onClick={() => setDeleteTarget(m)}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M12.5 4.5l-.5 8.5a1 1 0 01-1 1h-6a1 1 0 01-1-1l-.5-8.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </button>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-on-surface-subtle)' }}>
+                  {t('material.noMaterials')}
                 </td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((m) => (
+                <tr key={m.id}>
+                  <td className={styles.nameCell}>{m.title}</td>
+                  <td><span className={styles.fileCell}>{m.fileName}</span></td>
+                  <td><span className={styles.typeBadge}>{fileTypeName(m.fileType)}</span></td>
+                  <td className={styles.sizeCell}>{formatFileSize(m.fileSize)}</td>
+                  <td>
+                    <span className={`${pageStyles.status} ${m.status === 'PUBLISHED' ? pageStyles.statusActive : pageStyles.statusDraft}`}>
+                      <span className={pageStyles.statusDot} />
+                      {m.status === 'PUBLISHED' ? t('material.publishedStatus') : t('material.draft')}
+                    </span>
+                  </td>
+                  <td className={styles.dateCell}>{formatDate(m.createdAt)}</td>
+                  <td className={styles.actionsCell}>
+                    {m.status === 'DRAFT' && (
+                      <button className={`${styles.iconBtn} ${styles.publishBtn}`} title={t('material.publish')} onClick={() => handlePublish(m)}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    )}
+                    <button className={styles.iconBtn} title={t('material.edit')} onClick={() => handleEdit(m)}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <button className={`${styles.iconBtn} ${styles.deleteBtn}`} title={t('material.delete')} onClick={() => setDeleteTarget(m)}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

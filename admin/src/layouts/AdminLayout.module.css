@@ -1,6 +1,7 @@
 .layout {
   display: flex;
   min-height: 100vh;
+  background: var(--color-surface);
 }
 
 .main {
@@ -8,50 +9,46 @@
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  margin-left: 250px;
+  margin-left: 260px;
   min-width: 0;
-  /* scroll not hidden behind sticky header */
-  scroll-padding-top: 3rem;
+  transition: margin-left var(--transition-base);
 }
 
 .content {
   flex: 1;
-  /* gutter rhythm: 375 = 1rem, 768 = 1.5rem, 1024/1440 = 2rem */
-  padding: 1rem;
-  max-width: 1440px;
+  padding: 2rem;
+  max-width: 1480px;
   width: 100%;
   margin: 0 auto;
   min-width: 0;
-  /* ensure content scrolls clear of sticky header */
-  scroll-margin-top: 3rem;
+  animation: fadeIn var(--transition-base) forwards;
 }
 
-@media (min-width: 768px) {
+.mobileBackdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
   .content {
     padding: 1.5rem;
   }
 }
 
-@media (min-width: 1024px) {
-  .content {
-    padding: 2rem;
-  }
-}
-
-@media (min-width: 1440px) {
-  .content {
-    /* cap gutters at 2rem, keep rhythm */
-    padding: 2rem;
-  }
-}
-
-/* responsive — sidebar becomes overlay/drawer below 768px */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .main {
     margin-left: 0;
   }
 
   .content {
     padding: 1rem;
+  }
+
+  .mobileBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 45;
   }
 }

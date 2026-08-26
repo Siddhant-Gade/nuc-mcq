@@ -5,20 +5,14 @@ import { getStudentById, getStudentAccess, updateStudentAccessStatus } from '../
 import { useLanguage } from '../contexts/LanguageContext';
 import StatusUpdateModal from '../components/StatusUpdateModal';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './StudentDetails.module.css';
 
 type StatusValue = StudentAccess['status'];
 
-function statusBadgeClass(status: string) {
-  if (status === 'ACTIVE') return `${styles.badge} ${styles.badgeActive}`;
-  if (status === 'PENDING') return `${styles.badge} ${styles.badgePending}`;
-  if (status === 'EXPIRED') return `${styles.badge} ${styles.badgeExpired}`;
-  return `${styles.badge} ${styles.badgeRevoked}`;
-}
-
 function formatDate(iso: string, lang: string) {
   const locale = lang === 'en' ? 'en-US' : lang === 'mr' ? 'mr-IN' : 'hi-IN';
-  return new Date(iso).toLocaleDateString(locale, { month: 'numeric', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export default function StudentDetails() {
@@ -54,12 +48,12 @@ export default function StudentDetails() {
     return (
       <div>
         <p>{t('studentDetail.notFound')}</p>
-        <button className={styles.backBtn} onClick={() => navigate('/students')}>{t('studentDetail.backToList')}</button>
+        <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => navigate('/students')} style={{ marginTop: '1rem' }}>
+          &larr; {t('studentDetail.backToList')}
+        </button>
       </div>
     );
   }
-
-  const statusKey = `access.${accessStatus.toLowerCase()}`;
 
   return (
     <div>
@@ -72,31 +66,47 @@ export default function StudentDetails() {
           </nav>
           <h1 className={pageStyles.heading}>{student.name}</h1>
         </div>
-        <button className={styles.backBtn} onClick={() => navigate('/students')}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => navigate('/students')}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           {t('studentDetail.backToList')}
         </button>
       </div>
 
       <div className={styles.bentoGrid}>
+        {/* Left Column: Digital ID badge & Full data list */}
         <div className={styles.card}>
           <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>{t('studentDetail.admissionDetails')}</h3>
+            <h2 className={styles.cardTitle}>{t('studentDetail.admissionDetails')}</h2>
+            <span className={`${pageStyles.status} ${accessStatus === 'ACTIVE' ? pageStyles.statusActive : pageStyles.statusPending}`}>
+              {accessStatus}
+            </span>
           </div>
           <div className={styles.cardBody}>
-            {student.photoPath ? (
-              <div className={styles.photoWrap}>
-                <img src={student.photoPath} alt={student.name} className={styles.photo} />
+            {/* Digital ID Card Preview */}
+            <div className={styles.idCardPreview}>
+              <div className={styles.idCardTop}>
+                <span className={styles.idCardBrand}>New Unique Computers &middot; Student ID</span>
+                <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>MSCIT Portal</span>
               </div>
-            ) : (
-              <div className={styles.photoWrap}>
-                <div className={styles.photoPlaceholder}>{student.name.charAt(0)}</div>
+              <div className={styles.idCardContent}>
+                {student.photoPath ? (
+                  <img src={student.photoPath} alt={student.name} className={styles.idCardPhoto} />
+                ) : (
+                  <div className={styles.idCardPhoto}>{student.name.charAt(0)}</div>
+                )}
+                <div className={styles.idCardDetails}>
+                  <div className={styles.idCardName}>{student.name}</div>
+                  <div className={styles.idCardPrn}>PRN: {student.studentId}</div>
+                  <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '0.25rem' }}>Batch: {student.batchId}</div>
+                </div>
               </div>
-            )}
+              <div className={styles.idCardBarcode} />
+            </div>
+
             <dl className={styles.dl}>
               <div className={styles.dlRow}>
                 <dt>{t('studentDetail.studentIdPrn')}</dt>
-                <dd>{student.studentId}</dd>
+                <dd style={{ fontFamily: 'var(--font-mono)' }}>{student.studentId}</dd>
               </div>
               <div className={styles.dlRow}>
                 <dt>{t('studentDetail.fullName')}</dt>
@@ -104,7 +114,7 @@ export default function StudentDetails() {
               </div>
               <div className={styles.dlRow}>
                 <dt>{t('studentDetail.email')}</dt>
-                <dd className={styles.emailValue}>{student.email || '—'}</dd>
+                <dd>{student.email || '—'}</dd>
               </div>
               <div className={styles.dlRow}>
                 <dt>{t('studentDetail.mobile')}</dt>
@@ -122,7 +132,7 @@ export default function StudentDetails() {
                 <dt>{t('studentDetail.institute')}</dt>
                 <dd>{student.instituteId}</dd>
               </div>
-              <div className={`${styles.dlRow} ${styles.dlRowLast}`}>
+              <div className={styles.dlRow}>
                 <dt>{t('studentDetail.created')}</dt>
                 <dd>{formatDate(student.createdAt, language)}</dd>
               </div>
@@ -130,28 +140,46 @@ export default function StudentDetails() {
           </div>
         </div>
 
+        {/* Right Column: Access status & Performance */}
         <div className={styles.rightColumn}>
           <div className={styles.card}>
             <div className={styles.cardHeader}>
-              <h3 className={styles.cardTitle}>{t('studentDetail.accessStatus')}</h3>
+              <h2 className={styles.cardTitle}>{t('studentDetail.accessStatus')}</h2>
             </div>
             <div className={styles.cardBody}>
               <div className={styles.statusRow}>
-                <span className={styles.statusLabel}>{t('studentDetail.currentStatus')}</span>
-                <span className={statusBadgeClass(accessStatus)}>{t(statusKey)}</span>
+                <span style={{ color: 'var(--color-on-surface-subtle)', fontSize: '0.875rem' }}>Current State</span>
+                <span className={`${pageStyles.status} ${
+                  accessStatus === 'ACTIVE' ? pageStyles.statusActive :
+                  accessStatus === 'PENDING' ? pageStyles.statusPending :
+                  accessStatus === 'EXPIRED' ? pageStyles.statusExpired : pageStyles.statusRevoked
+                }`}>
+                  <span className={pageStyles.statusDot} />
+                  {accessStatus}
+                </span>
               </div>
               <div className={styles.statusActions}>
-                <button className={styles.updateBtn} onClick={() => setShowModal(true)}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={() => setShowModal(true)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                   {t('studentDetail.updateStatus')}
                 </button>
               </div>
             </div>
           </div>
 
-          <div className={styles.placeholderCard}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            <span>{t('studentDetail.performanceWidget')}</span>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>Academic Activity</h2>
+            </div>
+            <div className={styles.cardBody} style={{ textAlign: 'center', padding: '2rem 1.5rem' }}>
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: 'var(--color-primary)', margin: '0 auto 0.75rem' }}>
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+              <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-on-surface)' }}>Sync Engine Connected</div>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--color-on-surface-subtle)', marginTop: '0.25rem' }}>
+                Student test results and practice metrics will automatically populate when synchronized from the student application.
+              </p>
+            </div>
           </div>
         </div>
       </div>

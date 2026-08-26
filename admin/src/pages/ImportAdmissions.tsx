@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ImportRow, ValidatedImportRow, ImportResult } from '../types';
 import { downloadTemplate, parseCsvFile, validateRows, executeImport } from '../services/importService';
 import { useLanguage } from '../contexts/LanguageContext';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './ImportAdmissions.module.css';
 
 type Step = 'upload' | 'validate' | 'review' | 'importing' | 'done';
@@ -89,19 +90,21 @@ export default function ImportAdmissions() {
       <div className={styles.header}>
         <div className={styles.headerLeft}>
           <button className={styles.backLink} onClick={() => navigate('/students')}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6"/></svg>
             {t('common.back')}
           </button>
-          <h1 className={styles.title}>{t('import.title')}</h1>
+          <div>
+            <h1 className={styles.title}>{t('import.title')}</h1>
+            <p className={styles.subtitle}>{t('import.subtitle')}</p>
+          </div>
         </div>
-        <span className={styles.subtitle}>{t('import.subtitle')}</span>
       </div>
 
       <div className={styles.steps}>
         {steps.map((s, i) => (
           <div key={s.key} style={{ display: 'flex', alignItems: 'center' }}>
             <div className={`${styles.step} ${i === stepIdx ? styles.stepActive : ''} ${i < stepIdx ? styles.stepDone : ''}`}>
-              <span className={styles.stepNum}>{i < stepIdx ? '\u2713' : i + 1}</span>
+              <span className={styles.stepNum}>{i < stepIdx ? '✓' : i + 1}</span>
               {t(s.labelKey)}
             </div>
             {i < steps.length - 1 && <div className={styles.stepConnector} />}
@@ -111,13 +114,16 @@ export default function ImportAdmissions() {
 
       {step === 'upload' && (
         <div className={styles.card}>
-          <h2 className={styles.cardTitle}>{t('import.uploadCsv')}</h2>
-          <p className={styles.cardDesc}>{t('import.uploadDesc')}</p>
-
-          <button className={styles.btnSecondary} onClick={downloadTemplate} style={{ marginBottom: '1rem' }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 12h10" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            {t('import.downloadTemplate')}
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
+              <h2 className={styles.cardTitle}>{t('import.uploadCsv')}</h2>
+              <p className={styles.cardDesc}>{t('import.uploadDesc')}</p>
+            </div>
+            <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={downloadTemplate}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              {t('import.downloadTemplate')}
+            </button>
+          </div>
 
           <div
             className={`${styles.dropZone} ${dragOver ? styles.dropZoneActive : ''}`}
@@ -127,7 +133,7 @@ export default function ImportAdmissions() {
             onClick={() => fileRef.current?.click()}
           >
             <div className={styles.dropIcon}>
-              <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M20 26V10m0 0l-6 6m6-6l6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 30h24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
             </div>
             <p className={styles.dropText}>{dragOver ? t('import.dropHere') : t('import.dragDrop')}</p>
             <p className={styles.dropHint}>{t('import.orClick')}</p>
@@ -146,19 +152,19 @@ export default function ImportAdmissions() {
 
           <div className={styles.fileInfo}>
             <div className={styles.fileIcon}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 2h6l4 4v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" stroke="currentColor" strokeWidth="1.25"/><path d="M10 2v4h4" stroke="currentColor" strokeWidth="1.25"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
             </div>
             <div className={styles.fileDetails}>
               <div className={styles.fileName}>{file.name}</div>
-              <div className={styles.fileSize}>{formatBytes(file.size)} &middot; {rows.length} row{rows.length !== 1 ? 's' : ''}</div>
+              <div className={styles.fileSize}>{formatBytes(file.size)} &middot; {rows.length} rows parsed</div>
             </div>
             <button className={styles.fileRemove} onClick={onReset}>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M10.5 3.5 3.5 10.5M3.5 3.5l7 7" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+              &times;
             </button>
           </div>
 
           {rows.length > 0 && (
-            <div className={styles.tableWrap} style={{ marginTop: '1rem' }}>
+            <div className={styles.tableWrap} style={{ marginTop: '1.25rem' }}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -175,8 +181,8 @@ export default function ImportAdmissions() {
                   {rows.slice(0, 10).map((r, i) => (
                     <tr key={i}>
                       <td>{i + 1}</td>
-                      <td>{r.studentId}</td>
-                      <td>{r.name}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>{r.studentId}</td>
+                      <td style={{ fontWeight: 600 }}>{r.name}</td>
                       <td>{r.email}</td>
                       <td>{r.mobile}</td>
                       <td>{r.batchId}</td>
@@ -185,15 +191,15 @@ export default function ImportAdmissions() {
                   ))}
                 </tbody>
               </table>
-              {rows.length > 10 && <div className={styles.emptyState}>Showing 10 of {rows.length} rows</div>}
+              {rows.length > 10 && <div className={styles.emptyState}>Showing preview of first 10 of {rows.length} rows</div>}
             </div>
           )}
 
           <div className={styles.actions}>
-            <button className={styles.btnGhost} onClick={onReset}>{t('admission.cancel')}</button>
-            <button className={styles.btnPrimary} onClick={onValidate} disabled={loading}>
+            <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={onReset}>{t('admission.cancel')}</button>
+            <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={onValidate} disabled={loading}>
               {loading ? <span className={styles.spinner} /> : null}
-              {t('import.validateRows').replace('{n}', String(rows.length))}
+              {t('import.validateRows').replace('{n}', String(rows.length))} &rarr;
             </button>
           </div>
         </div>
@@ -236,14 +242,14 @@ export default function ImportAdmissions() {
                   {validated.map((r, i) => (
                     <tr key={i}>
                       <td>{i + 1}</td>
-                      <td>{r.studentId}</td>
-                      <td>{r.name}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>{r.studentId}</td>
+                      <td style={{ fontWeight: 600 }}>{r.name}</td>
                       <td>{r.email}</td>
                       <td>
                         {r.status === 'valid' && <span className={styles.badgeValid}>{t('import.valid')}</span>}
                         {r.status === 'duplicate' && <span className={styles.badgeDuplicate}>Duplicate</span>}
                         {(r.status === 'missing_field' || r.status === 'invalid_email') && (
-                          <span className={styles.badgeInvalid}>{t('import.invalidSkipped').split(' / ')[0]}</span>
+                          <span className={styles.badgeInvalid}>Invalid</span>
                         )}
                       </td>
                       <td className={styles.errorCell}>{r.errors.join('; ')}</td>
@@ -255,10 +261,10 @@ export default function ImportAdmissions() {
           )}
 
           <div className={styles.actions}>
-            <button className={styles.btnGhost} onClick={() => setStep('validate')}>{t('import.back')}</button>
-            <button className={styles.btnSuccess} disabled={validCount === 0 || loading} onClick={onImport}>
+            <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => setStep('validate')}>{t('import.back')}</button>
+            <button className={`${btnStyles.btn} ${btnStyles.btnSuccess}`} disabled={validCount === 0 || loading} onClick={onImport}>
               {loading ? <span className={styles.spinner} /> : null}
-              {t('import.importStudents').replace('{n}', String(validCount)).replace('{s}', validCount !== 1 ? 's' : '')}
+              {t('import.importStudents').replace('{n}', String(validCount)).replace('{s}', validCount !== 1 ? 's' : '')} &rarr;
             </button>
           </div>
         </div>
@@ -267,19 +273,20 @@ export default function ImportAdmissions() {
       {step === 'importing' && (
         <div className={styles.card}>
           <div className={styles.emptyState}>
-            <div className={styles.spinner} style={{ width: '2rem', height: '2rem', borderWidth: '3px', margin: '0 auto 1rem' }} />
-            {t('import.importing')}
+            <div className={styles.spinner} style={{ width: '2.5rem', height: '2.5rem', borderWidth: '3px', margin: '0 auto 1rem', borderTopColor: 'var(--color-primary)' }} />
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-on-surface)' }}>{t('import.importing')}</h3>
+            <p style={{ color: 'var(--color-on-surface-subtle)', marginTop: '0.25rem' }}>Creating student profiles & allocating access credentials...</p>
           </div>
         </div>
       )}
 
       {step === 'done' && result && (
-        <div className={styles.card}>
+        <div className={styles.card} style={{ textAlign: 'center' }}>
           <div className={styles.successIcon}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h2 className={styles.cardTitle} style={{ textAlign: 'center' }}>{t('import.importComplete')}</h2>
-          <p className={styles.cardDesc} style={{ textAlign: 'center' }}>{t('import.processFinished')}</p>
+          <h2 className={styles.cardTitle}>{t('import.importComplete')}</h2>
+          <p className={styles.cardDesc}>{t('import.processFinished')}</p>
 
           <div className={styles.resultSummary}>
             <div className={`${styles.resultCard} ${styles.summaryTotal}`}>
@@ -296,30 +303,9 @@ export default function ImportAdmissions() {
             </div>
           </div>
 
-          {result.errors.length > 0 && (
-            <div className={styles.tableWrap} style={{ marginTop: '1rem' }}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Row</th>
-                    <th>Error</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.errors.map((e, i) => (
-                    <tr key={i}>
-                      <td>{e.row}</td>
-                      <td className={styles.errorCell}>{e.message}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className={styles.actions}>
-            <button className={styles.btnGhost} onClick={onReset}>{t('import.importAnother')}</button>
-            <button className={styles.btnPrimary} onClick={() => navigate('/students')}>{t('import.goToList')}</button>
+          <div className={styles.actions} style={{ justifyContent: 'center' }}>
+            <button className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={onReset}>{t('import.importAnother')}</button>
+            <button className={`${btnStyles.btn} ${btnStyles.btnPrimary}`} onClick={() => navigate('/students')}>{t('import.goToList')} &rarr;</button>
           </div>
         </div>
       )}

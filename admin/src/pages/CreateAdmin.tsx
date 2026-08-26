@@ -4,6 +4,7 @@ import { createAdmin } from '../services';
 import { useLanguage } from '../contexts/LanguageContext';
 import ConfirmModal from '../components/ConfirmModal';
 import pageStyles from '../shared/styles/Page.module.css';
+import btnStyles from '../shared/styles/Buttons.module.css';
 import styles from './CreateAdmin.module.css';
 
 interface FormErrors {
@@ -23,10 +24,10 @@ function getPasswordStrength(pw: string) {
 }
 
 function strengthColor(score: number) {
-  if (score <= 1) return '#ef4444';
-  if (score === 2) return '#f59e0b';
-  if (score === 3) return '#3b82f6';
-  return '#10b981';
+  if (score <= 1) return 'var(--color-error)';
+  if (score === 2) return 'var(--color-warning)';
+  if (score === 3) return 'var(--color-info)';
+  return 'var(--color-success)';
 }
 
 export default function CreateAdmin() {
@@ -41,7 +42,6 @@ export default function CreateAdmin() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const strength = getPasswordStrength(password);
-
   const strengthKey = strength <= 1 ? 'createAdmin.weak' : strength === 2 ? 'createAdmin.fair' : strength === 3 ? 'createAdmin.good' : 'createAdmin.strong';
 
   function validate(): FormErrors {
@@ -69,6 +69,12 @@ export default function CreateAdmin() {
 
   return (
     <div>
+      <nav className={pageStyles.breadcrumb}>
+        <span className={pageStyles.breadcrumbLink}>Admin</span>
+        <span className={pageStyles.breadcrumbSeparator}>/</span>
+        <span className={pageStyles.breadcrumbCurrent}>{t('createAdmin.title')}</span>
+      </nav>
+
       <div className={pageStyles.pageHeader}>
         <div>
           <h1 className={pageStyles.heading}>{t('createAdmin.title')}</h1>
@@ -79,47 +85,75 @@ export default function CreateAdmin() {
       <div className={styles.formCard}>
         <form className={styles.form} onSubmit={(e) => { e.preventDefault(); handleCreateClick(); }}>
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="6" r="3" stroke="currentColor" strokeWidth="1.25"/><path d="M3 16c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+            <h2 className={styles.sectionTitle}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>
               {t('createAdmin.adminInfo')}
-            </h3>
+            </h2>
             <div className={styles.fieldGrid}>
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="fullName">{t('createAdmin.fullName')}</label>
-                <input id="fullName" className={`${styles.input} ${errors.name ? styles.inputError : ''}`} placeholder={t('createAdmin.fullNamePlaceholder')} value={name} onChange={(e) => { setName(e.target.value); setErrors((p) => { const n = { ...p }; delete n.name; return n; }); }} />
+                <label className={styles.label} htmlFor="fullName">{t('createAdmin.fullName')} *</label>
+                <input
+                  id="fullName"
+                  className={`${styles.input} ${errors.name ? styles.inputError : ''}`}
+                  placeholder={t('createAdmin.fullNamePlaceholder')}
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); setErrors((p) => { const n = { ...p }; delete n.name; return n; }); }}
+                />
                 {errors.name && <span className={styles.errorText}>{errors.name}</span>}
               </div>
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="email">{t('createAdmin.emailAddress')}</label>
-                <input id="email" type="email" className={`${styles.input} ${errors.email ? styles.inputError : ''}`} placeholder={t('createAdmin.emailPlaceholder')} value={email} onChange={(e) => { setEmail(e.target.value); setErrors((p) => { const n = { ...p }; delete n.email; return n; }); }} />
+                <label className={styles.label} htmlFor="email">{t('createAdmin.emailAddress')} *</label>
+                <input
+                  id="email"
+                  type="email"
+                  className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
+                  placeholder={t('createAdmin.emailPlaceholder')}
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setErrors((p) => { const n = { ...p }; delete n.email; return n; }); }}
+                />
                 {errors.email && <span className={styles.errorText}>{errors.email}</span>}
               </div>
             </div>
           </div>
 
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="4" y="8" width="10" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.25"/><path d="M6 8V5a3 3 0 016 0v3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+            <h2 className={styles.sectionTitle}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               {t('createAdmin.accountSecurity')}
-            </h3>
+            </h2>
             <div className={styles.fieldGrid}>
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="password">{t('createAdmin.password')}</label>
+                <label className={styles.label} htmlFor="password">{t('createAdmin.password')} *</label>
                 <div className={styles.passwordWrap}>
-                  <input id="password" type={showPassword ? 'text' : 'password'} className={`${styles.input} ${errors.password ? styles.inputError : ''}`} placeholder="••••••••" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((p) => { const n = { ...p }; delete n.password; return n; }); }} />
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    className={`${styles.input} ${errors.password ? styles.inputError : ''}`}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); setErrors((p) => { const n = { ...p }; delete n.password; return n; }); }}
+                  />
                   <button type="button" className={styles.togglePw} onClick={() => setShowPassword((p) => !p)}>
                     {showPassword ? (
-                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 9s3.5-6 7-6 7 6 7 6-3.5 6-7 6-7-6-7-6z" stroke="currentColor" strokeWidth="1.25"/><circle cx="9" cy="9" r="2" stroke="currentColor" strokeWidth="1.25"/></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" x2="23" y1="1" y2="23"/></svg>
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 9s3.5-6 7-6 7 6 7 6-3.5 6-7 6-7-6-7-6z" stroke="currentColor" strokeWidth="1.25"/><circle cx="9" cy="9" r="2" stroke="currentColor" strokeWidth="1.25"/><path d="M3 15l12-12" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     )}
                   </button>
                 </div>
                 {errors.password && <span className={styles.errorText}>{errors.password}</span>}
               </div>
+
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="confirmPassword">{t('createAdmin.confirmPassword')}</label>
-                <input id="confirmPassword" type="password" className={`${styles.input} ${errors.confirmPassword ? styles.inputError : ''}`} placeholder="••••••••" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setErrors((p) => { const n = { ...p }; delete n.confirmPassword; return n; }); }} />
+                <label className={styles.label} htmlFor="confirmPassword">{t('createAdmin.confirmPassword')} *</label>
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  className={`${styles.input} ${errors.confirmPassword ? styles.inputError : ''}`}
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => { setConfirmPassword(e.target.value); setErrors((p) => { const n = { ...p }; delete n.confirmPassword; return n; }); }}
+                />
                 {errors.confirmPassword && <span className={styles.errorText}>{errors.confirmPassword}</span>}
               </div>
             </div>
@@ -130,22 +164,22 @@ export default function CreateAdmin() {
                   <span className={styles.strengthLabel}>{t('createAdmin.strength')}</span>
                   <div className={styles.strengthBar}>
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className={styles.strengthSegment} style={{ background: i <= strength ? strengthColor(strength) : '#e2e8f0' }} />
+                      <div key={i} className={styles.strengthSegment} style={{ background: i <= strength ? strengthColor(strength) : 'var(--color-outline-variant)' }} />
                     ))}
                   </div>
                   <span className={styles.strengthText} style={{ color: strengthColor(strength) }}>{t(strengthKey)}</span>
                 </div>
                 <ul className={styles.requirements}>
                   <li className={password.length >= 8 ? styles.reqMet : ''}>
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">{password.length >= 8 ? <path d="M3 7.5l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/> : <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1"/>}</svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                     {t('createAdmin.atLeast8')}
                   </li>
                   <li className={/[a-z]/.test(password) && /[A-Z]/.test(password) ? styles.reqMet : ''}>
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">{/[a-z]/.test(password) && /[A-Z]/.test(password) ? <path d="M3 7.5l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/> : <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1"/>}</svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                     {t('createAdmin.mixCase')}
                   </li>
                   <li className={/[0-9]/.test(password) || /[^a-zA-Z0-9]/.test(password) ? styles.reqMet : ''}>
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">{/[0-9]/.test(password) || /[^a-zA-Z0-9]/.test(password) ? <path d="M3 7.5l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/> : <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1"/>}</svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                     {t('createAdmin.numberOrSymbol')}
                   </li>
                 </ul>
@@ -154,13 +188,17 @@ export default function CreateAdmin() {
           </div>
 
           <div className={styles.notice}>
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="currentColor" strokeWidth="1.25"/><path d="M9 8v4M9 6v.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
             <p>{t('createAdmin.noticeText')}</p>
           </div>
 
           <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={() => navigate(-1)}>{t('admission.cancel')}</button>
-            <button type="submit" className={styles.submitBtn}>{t('createAdmin.createBtn')}</button>
+            <button type="button" className={`${btnStyles.btn} ${btnStyles.btnGhost}`} onClick={() => navigate(-1)}>
+              {t('admission.cancel')}
+            </button>
+            <button type="submit" className={`${btnStyles.btn} ${btnStyles.btnPrimary}`}>
+              {t('createAdmin.createBtn')}
+            </button>
           </div>
         </form>
       </div>

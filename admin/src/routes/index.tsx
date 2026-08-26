@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom';
+import LandingPage from '../pages/LandingPage';
 import AdminLayout from '../layouts/AdminLayout';
 import Dashboard from '../pages/Dashboard';
 import StudentList from '../pages/StudentList';
@@ -18,11 +19,16 @@ import ErrorPage from '../pages/ErrorPage';
 
 const router = createBrowserRouter([
   {
+    path: '/',
+    element: <LandingPage />,
+    errorElement: <ErrorPage />,
+  },
+  {
     path: '/login',
     element: <LoginPage />,
   },
   {
-    path: '/',
+    path: '/admin',
     element: <AdminLayout />,
     errorElement: <ErrorPage />,
     children: [
@@ -36,7 +42,27 @@ const router = createBrowserRouter([
       { path: 'batches', element: <Batches /> },
       { path: 'broadcasts', element: <Broadcasts /> },
       { path: 'study-materials', element: <StudyMaterials /> },
-      { path: 'admin/create', element: <CreateAdmin /> },
+      { path: 'create-admin', element: <CreateAdmin /> },
+      { path: 'settings', element: <Settings /> },
+    ],
+  },
+  // Direct portal shortcuts for seamless navigation
+  {
+    path: '/',
+    element: <AdminLayout />,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: 'dashboard', element: <Dashboard /> },
+      { path: 'students', element: <StudentList /> },
+      { path: 'students/admit', element: <StudentAdmission /> },
+      { path: 'students/import', element: <ImportAdmissions /> },
+      { path: 'students/:id', element: <StudentDetails /> },
+      { path: 'authorization-requests', element: <AuthorizationRequests /> },
+      { path: 'authorization-requests/:id', element: <AuthorizationRequestDetail /> },
+      { path: 'batches', element: <Batches /> },
+      { path: 'broadcasts', element: <Broadcasts /> },
+      { path: 'study-materials', element: <StudyMaterials /> },
+      { path: 'create-admin', element: <CreateAdmin /> },
       { path: 'settings', element: <Settings /> },
     ],
   },
