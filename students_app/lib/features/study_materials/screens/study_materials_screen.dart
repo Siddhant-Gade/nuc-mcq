@@ -55,6 +55,7 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
   List<StudyMaterialModel> _allMaterials = [];
   List<StudyMaterialModel> _displayedMaterials = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -74,13 +75,23 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
     if (_allMaterials.isEmpty) {
       setState(() => _isLoading = true);
     }
-    final items = await widget.repository.getAllMaterials(forceRefresh: forceRefresh);
-    if (mounted) {
-      setState(() {
-        _allMaterials = items;
-        _filterMaterials();
-        _isLoading = false;
-      });
+    try {
+      final items = await widget.repository.getAllMaterials(forceRefresh: forceRefresh);
+      if (mounted) {
+        setState(() {
+          _allMaterials = items;
+          _filterMaterials();
+          _isLoading = false;
+          _loadFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadFailed = _allMaterials.isEmpty;
+        });
+      }
     }
   }
 
@@ -126,7 +137,7 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
               backgroundColor: Colors.green.shade700,
               duration: const Duration(seconds: 4),
               action: SnackBarAction(
-                label: 'OPEN',
+                label: context.tr('sm_open'),
                 textColor: Colors.white,
                 onPressed: () => OpenFilex.open(path),
               ),
@@ -273,13 +284,18 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
                                     ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      l10n.text('no_materials'),
+                                      l10n.text(_loadFailed ? 'materials_load_failed' : 'no_materials'),
                                       style: GoogleFonts.inter(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w500,
                                         color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
                                       ),
                                     ),
+                                    if (_loadFailed)
+                                      TextButton(
+                                        onPressed: () => _loadMaterials(forceRefresh: true),
+                                        child: Text(l10n.text('retry')),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -345,19 +361,19 @@ class _MaterialCard extends StatelessWidget {
     return material.type == StudyDocType.pdf || fn.endsWith('.pdf');
   }
 
-  String _getPillTag() {
+  String _getPillTag(BuildContext context) {
     if (_isPpt()) return 'PPT';
-    if (_isPdf()) return 'PDF Document';
+    if (_isPdf()) return context.tr('sm_pdf_document');
     if (_isVideo()) {
       final titleLow = material.title.toLowerCase();
       final catLow = material.category.toLowerCase();
       if (titleLow.contains('test') || catLow.contains('test')) {
-        return 'Test Video';
+        return context.tr('sm_test_video');
       }
-      return 'Video Lecture';
+      return context.tr('sm_video_lecture');
     }
-    if (material.type == StudyDocType.doc) return 'Word Document';
-    return 'Study Guide';
+    if (material.type == StudyDocType.doc) return context.tr('sm_word_document');
+    return context.tr('sm_study_guide');
   }
 
   Widget _buildLeadingIcon(bool isDark) {
@@ -515,7 +531,7 @@ class _MaterialCard extends StatelessWidget {
     return Icons.language_rounded;
   }
 
-  String _getMetaText() {
+  String _getMetaText(BuildContext context) {
     if (material.createdAt != null) {
       final diff = DateTime.now().difference(material.createdAt!);
       if (diff.inDays <= 30) {
@@ -523,8 +539,8 @@ class _MaterialCard extends StatelessWidget {
       }
     }
     final category = material.localizedCategory(langCode);
-    final catName = category.isNotEmpty ? category : 'General';
-    return '$catName • ${material.readTimeMinutes} min read/watch';
+    final catName = category.isNotEmpty ? category : context.tr('sm_general');
+    return context.tr('sm_read_watch', {'cat': catName, 'min': material.readTimeMinutes.toString()});
   }
 
   @override
@@ -540,7 +556,7 @@ class _MaterialCard extends StatelessWidget {
     final tagBg = isDark ? AppColors.darkSurfaceVariant : const Color(0xFFE8EEF5);
     final tagTextColor = isDark ? AppColors.darkTextSecondary : const Color(0xFF475569);
 
-    final tagText = _getPillTag();
+    final tagText = _getPillTag(context);
     final isPptMaterial = _isPpt();
 
     return ScalePress(
@@ -652,7 +668,7 @@ class _MaterialCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          _getMetaText(),
+                          _getMetaText(context),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
@@ -833,21 +849,29 @@ class _StudyMaterialReaderSheetState extends State<StudyMaterialReaderSheet> {
   }
 
   Future<void> _openInExternalApp() async {
-    if (_localFilePath != null) {
-      await OpenFilex.open(_localFilePath!);
-      return;
-    }
-    final fileName = widget.item.fileName ?? '${widget.item.title}.pdf';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.l10n.text('downloading')),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-    final path = await widget.repository.downloadAndSaveFile(widget.item.id, fileName);
-    if (path != null && mounted) {
-      _localFilePath = path;
-      await OpenFilex.open(path);
+    try {
+      if (_localFilePath != null) {
+        await OpenFilex.open(_localFilePath!);
+        return;
+      }
+      final fileName = widget.item.fileName ?? '${widget.item.title}.pdf';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.l10n.text('downloading')),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+      final path = await widget.repository.downloadAndSaveFile(widget.item.id, fileName);
+      if (path != null && mounted) {
+        _localFilePath = path;
+        await OpenFilex.open(path);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.l10n.text('open_failed'))),
+        );
+      }
     }
   }
 
@@ -874,7 +898,7 @@ class _StudyMaterialReaderSheetState extends State<StudyMaterialReaderSheet> {
               backgroundColor: Colors.green.shade700,
               duration: const Duration(seconds: 5),
               action: SnackBarAction(
-                label: 'OPEN',
+                label: context.tr('sm_open'),
                 textColor: Colors.white,
                 onPressed: () => OpenFilex.open(path),
               ),
@@ -1068,7 +1092,7 @@ class _StudyMaterialReaderSheetState extends State<StudyMaterialReaderSheet> {
                                 const Icon(Icons.open_in_new_rounded, size: 13, color: Colors.white),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Open',
+                                  context.tr('sm_open'),
                                   style: GoogleFonts.inter(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -1121,7 +1145,7 @@ class _StudyMaterialReaderSheetState extends State<StudyMaterialReaderSheet> {
                           ),
                           icon: const Icon(Icons.open_in_new_rounded, size: 14),
                           label: Text(
-                            'Open in YouTube App',
+                            context.tr('sm_open_youtube'),
                             style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                           onPressed: () {
@@ -1213,7 +1237,7 @@ class _StudyMaterialReaderSheetState extends State<StudyMaterialReaderSheet> {
                             TextButton.icon(
                               onPressed: _openInExternalApp,
                               icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                              label: const Text('Open'),
+                              label: Text(context.tr('sm_open')),
                             ),
                           ],
                         ),

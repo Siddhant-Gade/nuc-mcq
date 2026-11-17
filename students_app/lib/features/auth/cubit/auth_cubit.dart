@@ -92,7 +92,7 @@ class AuthCubit extends Cubit<AuthState> {
       return;
     } catch (_) {
       emit(
-        const AuthUnauthenticated(error: 'Sign-in failed. Please try again.'),
+        const AuthUnauthenticated(error: 'signInFailed'),
       );
       return;
     }
@@ -109,7 +109,7 @@ class AuthCubit extends Cubit<AuthState> {
     } catch (_) {
       emit(
         const AuthUnauthenticated(
-          error: 'Registration failed. Please try again.',
+          error: 'registrationFailed',
         ),
       );
       return;
@@ -155,11 +155,8 @@ class AuthCubit extends Cubit<AuthState> {
       return;
     } on PlatformException catch (pe) {
       debugPrint('[AuthCubit] Google sign-in PlatformException: ${pe.code} - ${pe.message}');
-      String msg = 'Google sign-in error: ${pe.message ?? pe.code}';
-      if (pe.code == 'sign_in_failed' || (pe.message?.contains('10') ?? false) || pe.toString().contains('10')) {
-        msg = 'Google Sign-In configuration error (ApiException 10: App signature mismatch). Rebuild APK with release keystore or add SHA-1 to Firebase.';
-      }
-      emit(AuthUnauthenticated(error: msg));
+      // Dev-facing details stay in the log; students get a localized message.
+      emit(const AuthUnauthenticated(error: 'googleSignInFailed'));
       return;
     } catch (e, stackTrace) {
       debugPrint(
@@ -167,7 +164,7 @@ class AuthCubit extends Cubit<AuthState> {
       );
       emit(
         const AuthUnauthenticated(
-          error: 'Google sign-in failed. Please try again.',
+          error: 'googleSignInFailed',
         ),
       );
       return;
@@ -227,7 +224,7 @@ class AuthCubit extends Cubit<AuthState> {
           emit(
             const AuthUnauthenticated(
               error:
-                  'Could not verify your session. Check the backend URL and try again.',
+                  'sessionVerifyFailed',
             ),
           );
         }
@@ -257,7 +254,7 @@ class AuthCubit extends Cubit<AuthState> {
       emit(
         const AuthUnauthenticated(
           error:
-              'Could not verify your session. Check the backend URL and try again.',
+              'sessionVerifyFailed',
         ),
       );
     }

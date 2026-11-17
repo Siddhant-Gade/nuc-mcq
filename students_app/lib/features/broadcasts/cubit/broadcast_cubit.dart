@@ -38,21 +38,26 @@ class BroadcastCubit extends Cubit<BroadcastState> {
   final BroadcastRepository _repository;
 
   Future<void> load() async {
-    emit(const BroadcastsLoading());
+    final previous = state;
+    // Keep showing the current list while refreshing.
+    if (previous is! BroadcastsLoaded) emit(const BroadcastsLoading());
     try {
       await _repository.syncPendingReads();
       final broadcasts = await _repository.fetchPublished();
       final localUnreadCount = broadcasts.where((b) => !b.isRead).length;
       final unreadCount = await _repository.fetchUnreadCount().catchError((_) => localUnreadCount);
       await AppBadgeService.instance.updateBadge(unreadCount);
+      if (isClosed) return;
       emit(BroadcastsLoaded(
         List.unmodifiable(broadcasts),
         unreadCount: unreadCount,
       ));
     } on ApiException catch (error) {
+      if (isClosed || previous is BroadcastsLoaded) return;
       emit(BroadcastsError(error.message));
     } catch (_) {
-      emit(const BroadcastsError('Something went wrong while loading broadcasts.'));
+      if (isClosed || previous is BroadcastsLoaded) return;
+      emit(const BroadcastsError('broadcastsLoadFailed'));
     }
   }
 
@@ -105,7 +110,11 @@ class BroadcastCubit extends Cubit<BroadcastState> {
 
     try {
       await _repository.markAllRead();
-    } catch (_) {}
+    } catch (_) {
+      if (isClosed) return;
+      emit(current);
+      await AppBadgeService.instance.updateBadge(current.unreadCount);
+    }
   }
 
   void reset() {

@@ -24,6 +24,7 @@ class TestEngineState {
     this.maxStreak = 0,
     this.earnedXp = 0,
     this.lastAnswerWasCorrect,
+    this.submitError,
   });
 
   final GeneratedTest test;
@@ -42,6 +43,9 @@ class TestEngineState {
   final int maxStreak;
   final int earnedXp;
   final bool? lastAnswerWasCorrect;
+
+  /// Localization key of the last failed submit; cleared by the next emit.
+  final String? submitError;
 
   QuestionModel get currentQuestion {
     if (test.questions.isEmpty) {
@@ -97,6 +101,7 @@ class TestEngineState {
     int? maxStreak,
     int? earnedXp,
     bool? lastAnswerWasCorrect,
+    String? submitError,
   }) {
     return TestEngineState(
       test: test,
@@ -113,6 +118,7 @@ class TestEngineState {
       maxStreak: maxStreak ?? this.maxStreak,
       earnedXp: earnedXp ?? this.earnedXp,
       lastAnswerWasCorrect: lastAnswerWasCorrect ?? this.lastAnswerWasCorrect,
+      submitError: submitError,
     );
   }
 }
@@ -123,7 +129,10 @@ class TestEngineCubit extends Cubit<TestEngineState> {
   TestEngineCubit({
     required GeneratedTest test,
     required ResultsRepository resultsRepository,
+    DateTime Function() now = DateTime.now,
   })  : _resultsRepository = resultsRepository,
+        _now = now,
+        _deadline = now().add(Duration(minutes: test.durationMinutes)),
         super(TestEngineState(
           test: test,
           currentIndex: 0,
@@ -137,23 +146,31 @@ class TestEngineCubit extends Cubit<TestEngineState> {
   }
 
   final ResultsRepository _resultsRepository;
+  final DateTime Function() _now;
+  final DateTime _deadline;
   Timer? _timer;
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (state.status == TestExecutionStatus.completed) {
-        timer.cancel();
-        return;
-      }
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => syncTimer());
+  }
 
-      if (state.remainingSeconds <= 1) {
-        timer.cancel();
-        submitTest(autoSubmitted: true);
-      } else {
-        emit(state.copyWith(remainingSeconds: state.remainingSeconds - 1));
-      }
-    });
+  /// Recomputes remaining time from the wall-clock deadline (robust to
+  /// backgrounding/throttled timers) and auto-submits once it has expired.
+  void syncTimer() {
+    if (isClosed) return;
+    if (state.status != TestExecutionStatus.inProgress) {
+      _timer?.cancel();
+      return;
+    }
+    final ms = _deadline.difference(_now()).inMilliseconds;
+    final remaining = ms <= 0 ? 0 : (ms / 1000).ceil();
+    if (remaining <= 0) {
+      _timer?.cancel();
+      submitTest(autoSubmitted: true);
+    } else if (remaining != state.remainingSeconds) {
+      emit(state.copyWith(remainingSeconds: remaining));
+    }
   }
 
   /// Select an option. Gamified streak / XP are ONLY computed in Practice mode to preserve Exam integrity.
@@ -257,7 +274,10 @@ class TestEngineCubit extends Cubit<TestEngineState> {
 
   /// Calculates test score locally (Confirmed Section 12.5 trust boundary)
   /// and saves result durably into ResultsRepository.
-  Future<TestResultModel> submitTest({bool autoSubmitted = false}) async {
+  /// Returns null if already submitting/completed or if saving failed
+  /// (state reverts to inProgress with [TestEngineState.submitError] set).
+  Future<TestResultModel?> submitTest({bool autoSubmitted = false}) async {
+    if (state.status != TestExecutionStatus.inProgress || isClosed) return null;
     _timer?.cancel();
     emit(state.copyWith(status: TestExecutionStatus.submitting));
 
@@ -293,7 +313,7 @@ class TestEngineCubit extends Cubit<TestEngineState> {
       wrongCount: wrongCount,
       score: correctCount,
       wrongQuestionIds: wrongQuestionIds,
-      completedAt: DateTime.now(),
+      completedAt: _now(),
       timeTakenSeconds: state.totalDurationSeconds - state.remainingSeconds,
       studentAnswers: state.answers,
       syncStatus: SyncStatus.pending,
@@ -301,8 +321,21 @@ class TestEngineCubit extends Cubit<TestEngineState> {
       blueprintVersion: state.test.blueprintVersion,
     );
 
-    await _resultsRepository.saveResult(result);
+    try {
+      await _resultsRepository.saveResult(result);
+    } catch (_) {
+      if (!isClosed) {
+        emit(state.copyWith(
+          status: TestExecutionStatus.inProgress,
+          submitError: 'submitFailed',
+        ));
+        // Time may already be up: syncTimer re-submits on the next tick/resume.
+        _startTimer();
+      }
+      return null;
+    }
 
+    if (isClosed) return result;
     emit(state.copyWith(
       status: TestExecutionStatus.completed,
       completedResult: result,

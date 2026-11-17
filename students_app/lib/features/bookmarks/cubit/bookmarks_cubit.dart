@@ -40,20 +40,37 @@ class BookmarksCubit extends Cubit<BookmarksState> {
   final BookmarksRepository _repository;
 
   Future<void> loadBookmarks() async {
-    final ids = await _repository.getBookmarkedIds();
-    emit(state.copyWith(bookmarkedIds: ids, isLoading: false));
+    try {
+      final ids = await _repository.getBookmarkedIds();
+      if (!isClosed) emit(state.copyWith(bookmarkedIds: ids, isLoading: false));
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(isLoading: false));
+    }
   }
 
   Future<bool> toggleBookmark(String id) async {
-    final isNowBookmarked = await _repository.toggleBookmark(id);
-    final updated = Set<String>.from(state.bookmarkedIds);
-    if (isNowBookmarked) {
-      updated.add(id);
-    } else {
-      updated.remove(id);
+    try {
+      final isNowBookmarked = await _repository.toggleBookmark(id);
+      final updated = Set<String>.from(state.bookmarkedIds);
+      if (isNowBookmarked) {
+        updated.add(id);
+      } else {
+        updated.remove(id);
+      }
+      if (!isClosed) emit(state.copyWith(bookmarkedIds: updated, isLoading: false));
+      return isNowBookmarked;
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(isLoading: false));
+      return state.isBookmarked(id);
     }
-    emit(state.copyWith(bookmarkedIds: updated));
-    return isNowBookmarked;
+  }
+
+  /// Clears bookmarks (device-shared storage) on explicit sign-out.
+  Future<void> clearAll() async {
+    try {
+      await _repository.clearAll();
+    } catch (_) {}
+    if (!isClosed) emit(state.copyWith(bookmarkedIds: {}, isLoading: false));
   }
 
   Future<bool> toggleMaterialBookmark(String materialId) async {

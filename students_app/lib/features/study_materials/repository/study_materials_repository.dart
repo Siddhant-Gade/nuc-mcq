@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/download_notification_service.dart';
 import '../models/study_material_model.dart';
 
@@ -20,20 +22,36 @@ class StudyMaterialsRepository {
     if (_dio != null) {
       try {
         final response = await _dio.get<Object?>('/api/v1/student/study-materials');
-        if (response.data is Map && (response.data as Map)['success'] == true) {
-          final list = (response.data as Map)['data'];
-          if (list is List) {
-            _materials = list
-                .whereType<Map>()
-                .map<StudyMaterialModel>((m) => StudyMaterialModel.fromJson(Map<String, dynamic>.from(m)))
-                .toList();
-          }
-        }
-      } catch (_) {
-        // Fallback safely to empty list
+        final body = response.data;
+        final list = body is Map && body['success'] == true ? body['data'] : null;
+        if (list is! List) throw const FormatException('Unexpected materials response');
+        _materials = _parse(list);
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_cacheKey, jsonEncode(list));
+        } catch (_) {}
+      } catch (e) {
+        // Offline / server error: fall back to the persisted list, else fail loudly.
+        if (_materials.isEmpty) await _loadPersisted();
+        if (_materials.isEmpty) rethrow;
       }
     }
     return List.unmodifiable(_materials);
+  }
+
+  static const _cacheKey = 'study_materials_cache_v1';
+
+  List<StudyMaterialModel> _parse(List<dynamic> list) => list
+      .whereType<Map>()
+      .map<StudyMaterialModel>((m) => StudyMaterialModel.fromJson(Map<String, dynamic>.from(m)))
+      .toList();
+
+  Future<void> _loadPersisted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw != null) _materials = _parse(jsonDecode(raw) as List<dynamic>);
+    } catch (_) {}
   }
 
   Future<List<StudyMaterialModel>> getMaterialsByCategory(String category, {bool forceRefresh = false}) async {

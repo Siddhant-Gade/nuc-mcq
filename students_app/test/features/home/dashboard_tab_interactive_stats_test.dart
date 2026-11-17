@@ -67,7 +67,9 @@ void main() {
     );
   }
 
-  group('Task 2: DashboardTab Interactive Statistics Card', () {
+  group('Task 2: DashboardTab Interactive Statistics Card',
+      skip: 'Stats card was removed from DashboardTab (_buildProgressSection is unreferenced)',
+      () {
     testWidgets('tapping analytics banner on stats card navigates to PerformanceSummaryScreen and back', (tester) async {
       final repo = ResultsRepository();
 

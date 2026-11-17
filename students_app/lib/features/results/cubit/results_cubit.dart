@@ -56,6 +56,7 @@ class ResultsCubit extends Cubit<ResultsState> {
     try {
       cachedResults = await _repository.getAllResults();
       cachedStats = await _repository.getStudentStats();
+      if (isClosed) return;
       if (cachedResults.isNotEmpty || !refreshFromCloud) {
         emit(ResultsLoaded(
           results: cachedResults,
@@ -66,6 +67,7 @@ class ResultsCubit extends Cubit<ResultsState> {
         emit(const ResultsLoading());
       }
     } catch (_) {
+      if (isClosed) return;
       emit(const ResultsLoading());
     }
 
@@ -74,6 +76,7 @@ class ResultsCubit extends Cubit<ResultsState> {
       try {
         final updatedResults = await _repository.syncFromBackend();
         final updatedStats = await _repository.getStudentStats();
+        if (isClosed) return;
         emit(ResultsLoaded(
           results: updatedResults,
           stats: updatedStats,
@@ -81,13 +84,19 @@ class ResultsCubit extends Cubit<ResultsState> {
         ));
       } catch (e) {
         // Graceful fallback to local cache
-        final currentResults = await _repository.getAllResults();
-        final currentStats = await _repository.getStudentStats();
-        emit(ResultsLoaded(
-          results: currentResults,
-          stats: currentStats,
-          filterMode: _currentFilter,
-        ));
+        try {
+          final currentResults = await _repository.getAllResults();
+          final currentStats = await _repository.getStudentStats();
+          if (!isClosed) {
+            emit(ResultsLoaded(
+              results: currentResults,
+              stats: currentStats,
+              filterMode: _currentFilter,
+            ));
+          }
+        } catch (_) {
+          if (!isClosed) emit(const ResultsError('resultsLoadFailed'));
+        }
       }
     }
   }

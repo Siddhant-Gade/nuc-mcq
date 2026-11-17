@@ -5,6 +5,8 @@ import 'package:student_app/features/results/repository/results_repository.dart'
 import 'package:student_app/features/test_engine/services/test_generator.dart';
 
 void main() {
+  syncingResetTests();
+  ownerScopingTests();
   group('ResultsRepository', () {
     late ResultsRepository repository;
 
@@ -153,5 +155,86 @@ void main() {
       final stats = await repository.getStudentStats();
       expect(stats.totalTests, 0);
     });
+  });
+}
+
+void syncingResetTests() {
+  test('results persisted as syncing are reset to pending on load and counted', () async {
+    final stuck = TestResultModel(
+      clientEventId: 'EVT_STUCK',
+      testId: 'T',
+      testMode: TestMode.exam,
+      questionBankVersion: '1',
+      blueprintVersion: '1',
+      totalQuestions: 1,
+      correctCount: 1,
+      wrongCount: 0,
+      score: 1,
+      wrongQuestionIds: const [],
+      completedAt: DateTime(2026, 1, 1),
+      timeTakenSeconds: 10,
+      syncStatus: SyncStatus.syncing,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final writer = ResultsRepository();
+    await writer.saveResult(stuck);
+
+    final reader = ResultsRepository(); // fresh instance = cold start
+    final all = await reader.getAllResults();
+    expect(all.single.syncStatus, SyncStatus.pending);
+    expect((await reader.getPendingResults()).length, 1);
+    expect((await reader.getStudentStats()).pendingSyncCount, 1);
+
+    await reader.clearSynced();
+    expect((await reader.getPendingResults()).length, 1);
+  });
+}
+
+void ownerScopingTests() {
+  TestResultModel make(String id) => TestResultModel(
+        clientEventId: id,
+        testId: 'T',
+        testMode: TestMode.exam,
+        questionBankVersion: '1',
+        blueprintVersion: '1',
+        totalQuestions: 1,
+        correctCount: 1,
+        wrongCount: 0,
+        score: 1,
+        wrongQuestionIds: const [],
+        completedAt: DateTime(2026, 1, 1),
+        timeTakenSeconds: 10,
+        syncStatus: SyncStatus.pending,
+      );
+
+  test('results are isolated per owner; null owner is empty', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ResultsRepository();
+    await repo.setOwner('student-a');
+    await repo.saveResult(make('A1'));
+
+    await repo.setOwner(null);
+    expect(await repo.getAllResults(), isEmpty);
+
+    await repo.setOwner('student-b');
+    expect(await repo.getAllResults(), isEmpty);
+    await repo.saveResult(make('B1'));
+
+    await repo.setOwner('student-a');
+    final a = await repo.getAllResults();
+    expect(a.map((r) => r.clientEventId), ['A1']);
+  });
+
+  test('legacy device-wide results migrate to the first owner only', () async {
+    SharedPreferences.setMockInitialValues({});
+    final legacyWriter = ResultsRepository(); // defaults to legacy key
+    await legacyWriter.saveResult(make('OLD'));
+
+    final repo = ResultsRepository();
+    await repo.setOwner('student-a');
+    expect((await repo.getAllResults()).single.clientEventId, 'OLD');
+
+    await repo.setOwner('student-b');
+    expect(await repo.getAllResults(), isEmpty);
   });
 }

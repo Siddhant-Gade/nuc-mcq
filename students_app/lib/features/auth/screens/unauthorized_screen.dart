@@ -1,3 +1,4 @@
+import '../../../core/localization/app_localizations.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -160,8 +161,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
 
     if (prn.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your Institute PRN / Roll Number.'),
+        SnackBar(
+          content: Text(context.tr('un_enter_prn')),
           backgroundColor: AppColors.googleRed,
         ),
       );
@@ -179,8 +180,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
       SnackBar(
         content: Text(
           success
-              ? 'Authorization request sent to Admin successfully!'
-              : 'Request already pending — Admin will review it shortly.',
+              ? context.tr('un_request_sent')
+              : context.tr('un_request_pending'),
         ),
         backgroundColor: success ? AppColors.googleGreen : null,
       ),
@@ -196,8 +197,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
       await _triggerCelebration(identity);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Access is still pending administrator review.'),
+        SnackBar(
+          content: Text(context.tr('un_still_pending')),
         ),
       );
     }
@@ -241,7 +242,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
         actions: [
           TextButton.icon(
             icon: const Icon(Icons.logout_rounded, size: 16),
-            label: const Text('Sign Out'),
+            label: Text(context.tr('un_sign_out')),
             style: TextButton.styleFrom(
               foregroundColor:
                   isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
@@ -292,7 +293,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                       Text(
                         name != null
                             ? 'Hi, ${name.split(' ').first}!'
-                            : 'Access Pending',
+                            : context.tr('un_access_pending'),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 22,
@@ -306,8 +307,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                       const SizedBox(height: 8),
                       Text(
                         hasPrnLinked
-                            ? 'Your account is awaiting administrator approval.'
-                            : 'Link your Institute PRN and request access below.',
+                            ? context.tr('un_awaiting')
+                            : context.tr('un_link_hint'),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 13,
@@ -390,7 +391,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                             // PRN input (only when not linked and not yet sent)
                             if (!hasPrnLinked && !_requestSent) ...[
                               Text(
-                                'Link your Institute PRN',
+                                context.tr('un_link_title'),
                                 style: GoogleFonts.inter(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -403,8 +404,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                               TextFormField(
                                 controller: _prnController,
                                 decoration: InputDecoration(
-                                  labelText: 'Institute PRN / Roll Number',
-                                  hintText: 'e.g. PRN-2024-001',
+                                  labelText: context.tr('un_prn_label'),
+                                  hintText: context.tr('un_prn_hint'),
                                   prefixIcon:
                                       const Icon(Icons.badge_outlined, size: 20),
                                   suffixIcon: _isResolvingPrn
@@ -461,7 +462,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'Student: $_resolvedStudentName',
+                                          context.tr('un_student_name', {'name': _resolvedStudentName.toString()}),
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
@@ -499,7 +500,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'No admitted student found with this PRN',
+                                          context.tr('un_prn_not_found'),
                                           style: GoogleFonts.inter(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w500,
@@ -520,8 +521,8 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                             if (!_requestSent)
                               RoyalButton(
                                 text: _loading
-                                    ? 'Sending Request…'
-                                    : 'Request Access',
+                                    ? context.tr('un_sending')
+                                    : context.tr('un_request_access'),
                                 icon: Icons.send_rounded,
                                 isLoading: _loading,
                                 onPressed:
@@ -549,7 +550,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                                     const SizedBox(width: 8),
                                     Flexible(
                                       child: Text(
-                                        'Request sent! Waiting for admin approval…',
+                                        context.tr('un_request_sent_waiting'),
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
@@ -564,7 +565,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
 
                             // ── Secondary action ──────────────────────────
                             RoyalButton(
-                              text: 'Check Approval Status',
+                              text: context.tr('un_check_status'),
                               icon: Icons.refresh_rounded,
                               isSecondary: true,
                               isLoading: _loading,
@@ -589,7 +590,7 @@ class _UnauthorizedScreenState extends State<UnauthorizedScreen>
                           ),
                           const SizedBox(width: 7),
                           Text(
-                            'Checking for approval automatically every few seconds…',
+                            context.tr('un_auto_checking'),
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               color: isDark
@@ -681,7 +682,7 @@ class _CelebrationOverlay extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'You\'re Authorized! 🎉',
+                    context.tr('un_authorized'),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 26,
@@ -695,8 +696,8 @@ class _CelebrationOverlay extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     studentName != null
-                        ? 'Welcome, $studentName!\nEntering the app…'
-                        : 'Welcome!\nEntering the app…',
+                        ? context.tr('un_welcome_name', {'name': studentName!})
+                        : context.tr('un_welcome'),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 15,

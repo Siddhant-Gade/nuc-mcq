@@ -191,8 +191,8 @@ class _TestsTabState extends State<TestsTab> {
           SnackBar(
             content: Text(
               count > 0
-                  ? '$count questions ready for offline practice!'
-                  : 'No questions currently uploaded by instructor.',
+                  ? context.tr('tt_ready', {'count': count.toString()})
+                  : context.tr('tt_none_uploaded'),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -202,8 +202,8 @@ class _TestsTabState extends State<TestsTab> {
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Offline mode: Using cached questions.'),
+          SnackBar(
+            content: Text(context.tr('tt_offline_cached')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -219,8 +219,8 @@ class _TestsTabState extends State<TestsTab> {
     if (widget.questionBank.totalCount == 0) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Questions loading... Please wait a moment.'),
+        SnackBar(
+          content: Text(context.tr('tt_loading_wait')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -348,7 +348,7 @@ class _TestsTabState extends State<TestsTab> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Practice and prepare for your MS-CIT exam',
+              context.tr('tt_subtitle'),
               style: GoogleFonts.inter(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w400,
@@ -362,7 +362,7 @@ class _TestsTabState extends State<TestsTab> {
         ScalePress(
           onTap: _isSyncing ? null : _sync,
           child: Tooltip(
-            message: 'Refresh Questions',
+            message: context.tr('tt_refresh_questions'),
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -404,7 +404,7 @@ class _TestsTabState extends State<TestsTab> {
                     ),
                   const SizedBox(width: 5),
                   Text(
-                    _isSyncing ? 'Syncing...' : 'Refresh',
+                    _isSyncing ? context.tr('tt_syncing') : context.tr('tt_refresh'),
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -497,7 +497,7 @@ class _TestsTabState extends State<TestsTab> {
                         ),
                       ),
                       child: Text(
-                        'OFFICIAL ASSESSMENT',
+                        context.tr('tt_official'),
                         style: GoogleFonts.inter(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
@@ -508,7 +508,7 @@ class _TestsTabState extends State<TestsTab> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Full Mock Exam',
+                      context.tr('tt_full_mock'),
                       style: GoogleFonts.inter(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -520,7 +520,7 @@ class _TestsTabState extends State<TestsTab> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Practice under real MS-CIT exam conditions',
+                      context.tr('tt_real_conditions'),
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
@@ -546,17 +546,17 @@ class _TestsTabState extends State<TestsTab> {
             children: [
               _buildMetadataChip(
                 icon: Icons.description_outlined,
-                label: '25 Questions',
+                label: context.tr('tt_25q'),
                 isDark: isDark,
               ),
               _buildMetadataChip(
                 icon: Icons.access_time_rounded,
-                label: '30 Minutes',
+                label: context.tr('tt_30m'),
                 isDark: isDark,
               ),
               _buildMetadataChip(
                 icon: Icons.verified_outlined,
-                label: 'Official Pattern',
+                label: context.tr('tt_official_pattern'),
                 isDark: isDark,
               ),
             ],
@@ -605,7 +605,7 @@ class _TestsTabState extends State<TestsTab> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Start Exam',
+                            context.tr('tt_start_exam'),
                             style: GoogleFonts.inter(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
@@ -819,7 +819,7 @@ class _TestsTabState extends State<TestsTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Practice by Subject',
+                context.tr('tt_practice_by_subject'),
                 style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -831,7 +831,7 @@ class _TestsTabState extends State<TestsTab> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Choose a subject to sharpen your skills',
+                context.tr('tt_choose_subject'),
                 style: GoogleFonts.inter(
                   fontSize: 12.5,
                   color: isDark
@@ -876,7 +876,7 @@ class _TestsTabState extends State<TestsTab> {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  'Custom Mix',
+                  context.tr('tt_custom_mix'),
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -967,7 +967,7 @@ class _TestsTabState extends State<TestsTab> {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('$label questions will appear once uploaded.'),
+              content: Text(context.tr('tt_will_appear', {'label': label})),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
             ),
@@ -1011,7 +1011,7 @@ class _TestsTabState extends State<TestsTab> {
                     border: Border.all(color: visuals.border, width: 0.8),
                   ),
                   child: Text(
-                    count > 0 ? '$count Qs' : '0 Qs',
+                    count > 0 ? context.tr('tt_n_qs', {'count': count.toString()}) : '0 Qs',
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1611,7 +1611,7 @@ class _TestsTabState extends State<TestsTab> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '$availableCount questions available for practice',
+                                context.tr('tt_available', {'count': availableCount.toString()}),
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
                                   color: isDark
@@ -1643,7 +1643,7 @@ class _TestsTabState extends State<TestsTab> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Select Number of Questions',
+                      context.tr('tt_select_number'),
                       style: GoogleFonts.inter(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -1689,7 +1689,7 @@ class _TestsTabState extends State<TestsTab> {
                               ),
                             ),
                             child: Text(
-                              isAll ? 'All ($opt Qs)' : '$opt Qs',
+                              isAll ? context.tr('tt_all_qs', {'n': opt.toString()}) : context.tr('tt_n_qs', {'count': opt.toString()}),
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: isSelected
@@ -1733,7 +1733,7 @@ class _TestsTabState extends State<TestsTab> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Instant hints, answers & full explanations included.',
+                              context.tr('tt_hints_included'),
                               style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 color: isDark
@@ -1785,7 +1785,7 @@ class _TestsTabState extends State<TestsTab> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Start Practice ($selectedCount Questions)',
+                              context.tr('tt_start_practice', {'n': selectedCount.toString()}),
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,

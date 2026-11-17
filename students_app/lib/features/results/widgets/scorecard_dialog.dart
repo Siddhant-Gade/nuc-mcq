@@ -1,3 +1,4 @@
+import '../../../core/localization/app_localizations.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -118,8 +119,8 @@ Practice anytime on the New Unique Computers Student Portal!
     await _copyToClipboard(text);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('WhatsApp not detected. Scorecard text copied to clipboard!'),
+        SnackBar(
+          content: Text(context.tr('sc_no_whatsapp')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -129,6 +130,9 @@ Practice anytime on the New Unique Computers Student Portal!
   Future<void> _printCertificate(BuildContext context) async {
     if (_isPrinting) return;
     setState(() => _isPrinting = true);
+    final gradeDistinction = context.tr('sc_distinction');
+    final gradeFirstClass = context.tr('sc_first_class');
+    final gradeNeedsPractice = context.tr('rh_needs_practice');
     await HapticFeedback.selectionClick();
 
     try {
@@ -137,8 +141,8 @@ Practice anytime on the New Unique Computers Student Portal!
       final percentage = (total > 0 ? (result.score / total) * 100 : 0.0).toStringAsFixed(1);
       final isPassed = result.isPassed;
       final statusGrade = isPassed
-          ? (double.parse(percentage) >= 75 ? 'DISTINCTION' : 'FIRST CLASS PASS')
-          : 'NEEDS PRACTICE';
+          ? (double.parse(percentage) >= 75 ? gradeDistinction : gradeFirstClass)
+          : gradeNeedsPractice;
       final statusColor = isPassed ? '#059669' : '#DC2626';
       final dateStr = _formatDate(result.completedAt);
       final subjectTitle = result.getDisplaySubject(
@@ -435,7 +439,7 @@ Practice anytime on the New Unique Computers Student Portal!
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not open print certificate: $e'),
+            content: Text(context.tr('sc_print_failed')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -546,7 +550,7 @@ Practice anytime on the New Unique Computers Student Portal!
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'NEW UNIQUE COMPUTERS',
+                                context.tr('sc_header'),
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
@@ -555,7 +559,7 @@ Practice anytime on the New Unique Computers Student Portal!
                                 ),
                               ),
                               Text(
-                                'MS-CIT Online Assessment • Official Result',
+                                context.tr('sc_subheader'),
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w400,
@@ -572,7 +576,7 @@ Practice anytime on the New Unique Computers Student Portal!
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            result.testMode.code == 'EXAM' ? 'EXAM' : 'PRACTICE',
+                            result.testMode.code == 'EXAM' ? context.tr('sc_exam') : context.tr('sc_practice'),
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -656,7 +660,7 @@ Practice anytime on the New Unique Computers Student Portal!
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Score: $percentage%',
+                                    context.tr('sc_score', {'p': percentage}),
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -696,7 +700,7 @@ Practice anytime on the New Unique Computers Student Portal!
                           children: [
                             Expanded(
                               child: _MetricTile(
-                                label: 'Correct',
+                                label: context.tr('rd_correct'),
                                 value: '${result.correctCount}',
                                 valueColor: isDark ? const Color(0xFF34D399) : const Color(0xFF059669),
                                 icon: Icons.check_circle_outline_rounded,
@@ -709,7 +713,7 @@ Practice anytime on the New Unique Computers Student Portal!
                             const SizedBox(width: 8),
                             Expanded(
                               child: _MetricTile(
-                                label: 'Incorrect',
+                                label: context.tr('rd_incorrect'),
                                 value: '${result.wrongCount}',
                                 valueColor: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
                                 icon: Icons.highlight_off_rounded,
@@ -722,7 +726,7 @@ Practice anytime on the New Unique Computers Student Portal!
                             const SizedBox(width: 8),
                             Expanded(
                               child: _MetricTile(
-                                label: 'Time Taken',
+                                label: context.tr('sc_time_taken'),
                                 value: _formatDuration(result.timeTakenSeconds),
                                 valueColor: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
                                 icon: Icons.timer_outlined,
@@ -774,7 +778,7 @@ Practice anytime on the New Unique Computers Student Portal!
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        'Share WhatsApp',
+                                        context.tr('sc_share_whatsapp'),
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -815,7 +819,7 @@ Practice anytime on the New Unique Computers Student Portal!
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        _copied ? 'Copied!' : 'Copy',
+                                        _copied ? context.tr('sc_copied') : 'Copy',
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -855,7 +859,7 @@ Practice anytime on the New Unique Computers Student Portal!
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  _isPrinting ? 'Opening Print...' : 'Print Certificate / Report Card',
+                                  _isPrinting ? context.tr('sc_opening_print') : context.tr('sc_print'),
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,

@@ -1,3 +1,5 @@
+import '../../../core/localization/app_localizations.dart';
+import '../../bookmarks/cubit/bookmarks_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_theme.dart';
@@ -27,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Account & Settings'),
+        title: Text(context.tr('profile_title')),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -63,7 +65,7 @@ class ProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          identity.name ?? (identity.email ?? 'Student'),
+                          identity.name ?? (identity.email ?? context.tr('profile_student')),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -73,8 +75,8 @@ class ProfileScreen extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           identity.studentId != null
-                              ? 'PRN: ${identity.studentId} • MS-CIT Enrolled'
-                              : 'MS-CIT Enrolled Student',
+                              ? context.tr('profile_prn_enrolled', {'prn': identity.studentId.toString()})
+                              : context.tr('profile_enrolled_student'),
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
@@ -90,9 +92,9 @@ class ProfileScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: AppColors.googleGreen.withOpacity(0.3)),
                     ),
-                    child: const Text(
-                      'ACTIVE',
-                      style: TextStyle(
+                    child: Text(
+                      context.tr('profile_active'),
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColors.googleGreen,
@@ -107,7 +109,7 @@ class ProfileScreen extends StatelessWidget {
             // My Batch section — only show if batchId is known
             if (identity.batchId != null) ...[
               Text(
-                'My Batch',
+                context.tr('my_batch_title'),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -119,9 +121,9 @@ class ProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   children: [
-                    _SpecRow(label: 'Batch ID', value: identity.batchId!),
+                    _SpecRow(label: context.tr('batch_id_label'), value: identity.batchId!),
                     if (identity.batchName != null)
-                      _SpecRow(label: 'Batch Name', value: identity.batchName!),
+                      _SpecRow(label: context.tr('batch_name_label'), value: identity.batchName!),
                   ],
                 ),
               ),
@@ -130,7 +132,7 @@ class ProfileScreen extends StatelessWidget {
 
             // Theme Settings
             Text(
-              'Appearance',
+              context.tr('appearance_title'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -145,8 +147,8 @@ class ProfileScreen extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: const Text('Light Theme'),
-                    subtitle: const Text('Google minimalist white with blue accents'),
+                    title: Text(context.tr('theme_light')),
+                    subtitle: Text(context.tr('profile_light_desc')),
                     leading: Radio<ThemeMode>(
                       value: ThemeMode.light,
                       groupValue: themeMode,
@@ -161,8 +163,8 @@ class ProfileScreen extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: const Text('Dark Theme'),
-                    subtitle: const Text('Google Dark mode for low-light environments'),
+                    title: Text(context.tr('theme_dark')),
+                    subtitle: Text(context.tr('profile_dark_desc')),
                     leading: Radio<ThemeMode>(
                       value: ThemeMode.dark,
                       groupValue: themeMode,
@@ -180,7 +182,7 @@ class ProfileScreen extends StatelessWidget {
 
             // Data & Cloud Sync
             Text(
-              'Data & Sync',
+              context.tr('profile_data_sync'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -198,9 +200,9 @@ class ProfileScreen extends StatelessWidget {
                       return Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Pending Sync Tests'),
+                          Text(context.tr('profile_pending_sync')),
                           Text(
-                            '${stats?.pendingSyncCount ?? 0} record(s)',
+                            context.tr('profile_records', {'count': (stats?.pendingSyncCount ?? 0).toString()}),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -214,7 +216,7 @@ class ProfileScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Sync complete: ${syncState.summary.syncedCount} synced, ${syncState.summary.failedCount} failed',
+                              context.tr('profile_sync_complete', {'synced': syncState.summary.syncedCount.toString(), 'failed': syncState.summary.failedCount.toString()}),
                             ),
                             backgroundColor: syncState.summary.hasErrors
                                 ? AppColors.googleYellow
@@ -227,7 +229,7 @@ class ProfileScreen extends StatelessWidget {
                     builder: (context, syncState) {
                       final isSyncing = syncState is SyncInProgress;
                       return RoyalButton(
-                        text: 'Sync Results Now',
+                        text: context.tr('profile_sync_now'),
                         icon: Icons.cloud_sync_outlined,
                         isLoading: isSyncing,
                         onPressed: () => context.read<SyncCubit>().syncNow(),
@@ -241,7 +243,7 @@ class ProfileScreen extends StatelessWidget {
 
             // Push Notifications & Background Alerts
             Text(
-              'Notifications & Instant Alerts',
+              context.tr('profile_notif_title'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -263,7 +265,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'WhatsApp-Style Background Delivery',
+                        context.tr('profile_bg_delivery'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -274,7 +276,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'On Xiaomi / Redmi devices (MIUI / HyperOS), the system disables background notifications for closed apps by default. To receive instant alerts like WhatsApp:',
+                    context.tr('profile_miui_desc'),
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
@@ -283,7 +285,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '1. Enable Autostart for NucMCQ.\n2. Set Battery Saver to "No restrictions".\n3. Enable "Floating notifications" & "Lock screen".',
+                    context.tr('profile_miui_steps'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -297,7 +299,7 @@ class ProfileScreen extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.bolt_rounded, size: 16),
-                          label: const Text('Autostart', style: TextStyle(fontSize: 12)),
+                          label: Text(context.tr('profile_autostart'), style: const TextStyle(fontSize: 12)),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             side: BorderSide(
@@ -311,7 +313,7 @@ class ProfileScreen extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.settings_outlined, size: 16),
-                          label: const Text('App Alerts', style: TextStyle(fontSize: 12)),
+                          label: Text(context.tr('profile_app_alerts'), style: const TextStyle(fontSize: 12)),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             side: BorderSide(
@@ -329,7 +331,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 16),
             // Institute Info
             Text(
-              'About Application',
+              context.tr('profile_about'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -337,15 +339,15 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const FrostedCard(
-              padding: EdgeInsets.all(14),
+            FrostedCard(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
-                  _SpecRow(label: 'Institute', value: 'New Unique Computers'),
-                  _SpecRow(label: 'Curriculum', value: 'MS-CIT Authorized'),
-                  _SpecRow(label: 'App Version', value: '1.0.1'),
-                  _SpecRow(label: 'Question Bank', value: 'v${QuestionBankRepository.version} (Offline)'),
-                  _SpecRow(label: 'Exam Blueprint', value: 'v${TestGenerator.currentBlueprintVersion} (25 Questions)'),
+                  _SpecRow(label: context.tr('about_institute'), value: context.tr('institute_name')),
+                  _SpecRow(label: context.tr('about_curriculum'), value: context.tr('about_mscit_auth')),
+                  _SpecRow(label: context.tr('about_app_version'), value: '1.0.1'),
+                  _SpecRow(label: context.tr('about_question_bank'), value: context.tr('about_offline', {'v': QuestionBankRepository.version.toString()})),
+                  _SpecRow(label: context.tr('about_exam_blueprint'), value: context.tr('about_blueprint_q', {'v': TestGenerator.currentBlueprintVersion.toString()})),
                 ],
               ),
             ),
@@ -353,10 +355,11 @@ class ProfileScreen extends StatelessWidget {
 
             // Sign Out
             RoyalButton(
-              text: 'Sign Out Account',
+              text: context.tr('btn_sign_out'),
               icon: Icons.logout_rounded,
               isSecondary: true,
               onPressed: () {
+                context.read<BookmarksCubit>().clearAll(); // per-device storage
                 context.read<AuthCubit>().signOut();
               },
             ),

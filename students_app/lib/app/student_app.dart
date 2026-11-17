@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/localization/app_localizations.dart';
 import '../core/localization/locale_cubit.dart';
+import '../core/update/update_checker.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_cubit.dart';
 import '../features/auth/cubit/auth_cubit.dart';
@@ -58,6 +59,7 @@ class StudentApp extends StatefulWidget {
 
 class _StudentAppState extends State<StudentApp> with WidgetsBindingObserver {
   Map<String, dynamic>? _pendingNotificationPayload;
+  late final SyncCubit _syncCubit = SyncCubit(widget.syncRepository);
 
   @override
   void initState() {
@@ -69,6 +71,7 @@ class _StudentAppState extends State<StudentApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _syncCubit.close();
     super.dispose();
   }
 
@@ -98,6 +101,8 @@ class _StudentAppState extends State<StudentApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       widget.authCubit.refreshStatus(silent: true);
+      // No connectivity plugin: retry pending result uploads when app resumes.
+      if (widget.authCubit.state is AuthAuthenticated) _syncCubit.syncNow();
     }
   }
 
@@ -197,7 +202,7 @@ class _StudentAppState extends State<StudentApp> with WidgetsBindingObserver {
             create: (_) =>
                 ResultsCubit(widget.resultsRepository)..loadResults(),
           ),
-          BlocProvider(create: (_) => SyncCubit(widget.syncRepository)),
+          BlocProvider.value(value: _syncCubit),
           BlocProvider(
             create: (_) => BroadcastCubit(widget.broadcastRepository)..load(),
           ),
@@ -221,6 +226,16 @@ class _StudentAppState extends State<StudentApp> with WidgetsBindingObserver {
                     GlobalWidgetsLocalizations.delegate,
                     GlobalCupertinoLocalizations.delegate,
                   ],
+                  builder: (context, child) => ValueListenableBuilder<UpdateInfo?>(
+                    valueListenable: requiredUpdate,
+                    builder: (context, info, _) => Stack(
+                      children: [
+                        Positioned.fill(child: child ?? const SizedBox.shrink()),
+                        if (info != null)
+                          Positioned.fill(child: RequiredUpdateScreen(info: info)),
+                      ],
+                    ),
+                  ),
                   home: _AuthGate(
                     broadcastRepository: widget.broadcastRepository,
                     onAuthenticated: _onAuthenticated,
@@ -292,14 +307,22 @@ class _AuthGate extends StatelessWidget {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthUnauthenticated) {
-          context.read<ResultsRepository>().clear();
+          // Results are per-user on disk; unsynced ones stay under that
+          // user's key. Detach so the next account never sees them.
+          context.read<ResultsRepository>().setOwner(null);
           context.read<ResultsCubit>().reset();
           context.read<BroadcastCubit>().reset();
           rootNavigatorKey.currentState?.popUntil((route) => route.isFirst);
         } else if (state is AuthDeactivated || state is AuthUnauthorized) {
+          context.read<ResultsRepository>().setOwner(null);
+          context.read<ResultsCubit>().reset();
           rootNavigatorKey.currentState?.popUntil((route) => route.isFirst);
         } else if (state is AuthAuthenticated) {
-          context.read<ResultsCubit>().loadResults(refreshFromCloud: true);
+          final repo = context.read<ResultsRepository>();
+          final cubit = context.read<ResultsCubit>();
+          repo
+              .setOwner(state.identity.authUserId)
+              .then((_) => cubit.loadResults(refreshFromCloud: true));
           context.read<BroadcastCubit>().load();
           onAuthenticated?.call();
         }

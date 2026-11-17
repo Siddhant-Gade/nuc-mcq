@@ -75,13 +75,13 @@ class _HomeShellState extends State<HomeShell> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Redmi/Xiaomi: Enable Autostart to receive notifications like WhatsApp when closed.',
-              style: TextStyle(fontSize: 12),
+            content: Text(
+              context.tr('hs_autostart_hint'),
+              style: const TextStyle(fontSize: 12),
             ),
             duration: const Duration(seconds: 8),
             action: SnackBarAction(
-              label: 'Enable',
+              label: context.tr('hs_enable'),
               textColor: const Color(0xFF8AB4F8),
               onPressed: () => PushNotificationService.instance.openAutoStartSettings(),
             ),
@@ -262,9 +262,9 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               Semantics(
                 button: true,
-                label: 'Home',
+                label: context.tr('tab_home'),
                 child: Tooltip(
-                  message: 'Home',
+                  message: context.tr('tab_home'),
                   child: ScalePress(
                     onTap: () {
                       if (_currentIndex != 0) {
@@ -796,6 +796,7 @@ class _StudentProfileSettingsDrawer extends StatelessWidget {
                     isSecondary: true,
                     onPressed: () {
                       Navigator.of(context).pop();
+                      context.read<BookmarksCubit>().clearAll(); // per-device storage
                       context.read<AuthCubit>().signOut();
                     },
                   ),

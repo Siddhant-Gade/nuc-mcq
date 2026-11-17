@@ -55,5 +55,8 @@ void main() {
 
     expect(find.text('MS-CIT Institute Authorization Portal'), findsOneWidget);
     expect(find.text('Submit Request'), findsOneWidget);
+
+    // Flush the 3s init timeout started by PushNotificationService.getInitialPayload.
+    await tester.pump(const Duration(seconds: 4));
   });
 }

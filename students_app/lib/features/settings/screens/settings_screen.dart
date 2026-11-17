@@ -1,3 +1,4 @@
+import '../../bookmarks/cubit/bookmarks_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -150,7 +151,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            identity.batchId != null ? 'Batch ID: ${identity.batchId}' : 'Enrolled Batch',
+                            identity.batchId != null ? context.tr('settings_batch_id', {'id': identity.batchId.toString()}) : context.tr('settings_enrolled_batch'),
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
@@ -167,9 +168,9 @@ class SettingsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: AppColors.googleGreen.withOpacity(0.3)),
                       ),
-                      child: const Text(
-                        'ASSIGNED',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('settings_assigned'),
+                        style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: AppColors.googleGreen,
@@ -228,7 +229,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            isDark ? 'Tap to switch to Light Theme' : 'Tap to switch to Dark Theme',
+                            isDark ? context.tr('settings_tap_light') : context.tr('settings_tap_dark'),
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
@@ -332,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Notice Board',
+                                context.tr('settings_notice_board'),
                                 style: GoogleFonts.inter(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
@@ -340,7 +341,7 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'View institute announcements & updates',
+                                context.tr('settings_notice_desc'),
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w400,
@@ -358,7 +359,7 @@ class SettingsScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              '$unreadCount New',
+                              context.tr('settings_new_count', {'count': unreadCount.toString()}),
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -388,16 +389,16 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            const FrostedCard(
-              padding: EdgeInsets.all(AppSpacing.md),
+            FrostedCard(
+              padding: const EdgeInsets.all(AppSpacing.md),
               elevation: 1,
               child: Column(
                 children: [
-                  _SpecRow(label: 'Institute', value: 'New Unique Computers'),
-                  _SpecRow(label: 'Curriculum', value: 'MS-CIT Authorized'),
-                  _SpecRow(label: 'App Version', value: '1.0.0'),
-                  _SpecRow(label: 'Question Bank', value: 'v${QuestionBankRepository.version} (Offline)'),
-                  _SpecRow(label: 'Exam Blueprint', value: 'v${TestGenerator.currentBlueprintVersion} (25 Questions)'),
+                  _SpecRow(label: context.tr('about_institute'), value: context.tr('institute_name')),
+                  _SpecRow(label: context.tr('about_curriculum'), value: context.tr('about_mscit_auth')),
+                  _SpecRow(label: context.tr('about_app_version'), value: '1.0.0'),
+                  _SpecRow(label: context.tr('about_question_bank'), value: context.tr('about_offline', {'v': QuestionBankRepository.version.toString()})),
+                  _SpecRow(label: context.tr('about_exam_blueprint'), value: context.tr('about_blueprint_q', {'v': TestGenerator.currentBlueprintVersion.toString()})),
                 ],
               ),
             ),
@@ -410,6 +411,7 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.logout_rounded,
               isSecondary: true,
               onPressed: () {
+                context.read<BookmarksCubit>().clearAll(); // per-device storage
                 context.read<AuthCubit>().signOut();
               },
             ),

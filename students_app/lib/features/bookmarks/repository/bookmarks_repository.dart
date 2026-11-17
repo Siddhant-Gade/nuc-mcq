@@ -31,7 +31,9 @@ class BookmarksRepository {
       current.remove(questionId);
     }
 
-    await prefs.setStringList(_storageKey, current.toList());
+    if (!await prefs.setStringList(_storageKey, current.toList())) {
+      throw StateError('Failed to persist bookmarks');
+    }
     return isNowBookmarked;
   }
 

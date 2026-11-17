@@ -1,3 +1,4 @@
+import '../../../core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,7 +18,7 @@ class BroadcastsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Institute Notices'),
+        title: Text(context.tr('bc_institute_notices')),
         actions: [
           BlocBuilder<BroadcastCubit, BroadcastState>(
             builder: (context, state) {
@@ -26,7 +27,7 @@ class BroadcastsScreen extends StatelessWidget {
               return TextButton.icon(
                 onPressed: () => context.read<BroadcastCubit>().markAllAsRead(),
                 icon: const Icon(Icons.done_all_rounded, size: 18),
-                label: const Text('Mark all read'),
+                label: Text(context.tr('bc_mark_all_read')),
                 style: TextButton.styleFrom(
                   foregroundColor: isDark ? AppColors.darkBluePrimary : AppColors.googleBlue,
                   textStyle: GoogleFonts.inter(
@@ -46,7 +47,7 @@ class BroadcastsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (state is BroadcastsError) {
-            return _ErrorOrFallbackView(message: state.message);
+            return _ErrorOrFallbackView(message: context.tr(state.message));
           }
           final broadcasts = state is BroadcastsLoaded ? state.broadcasts : const <Broadcast>[];
           if (broadcasts.isEmpty) {
@@ -63,7 +64,7 @@ class BroadcastsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'No active announcements',
+                    context.tr('bc_empty_title'),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 15,
@@ -73,7 +74,7 @@ class BroadcastsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'All institute notices are up to date.',
+                    context.tr('bc_empty_desc'),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 12,
@@ -123,7 +124,7 @@ class _ErrorOrFallbackView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Unable to load notices',
+            context.tr('bc_load_failed_title'),
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 15,
@@ -146,7 +147,7 @@ class _ErrorOrFallbackView extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => context.read<BroadcastCubit>().load(),
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Retry'),
+              label: Text(context.tr('retry')),
             ),
           ),
         ],
@@ -239,7 +240,7 @@ class _BroadcastCard extends StatelessWidget {
                       if (_publishedLabel.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          'Posted $_publishedLabel',
+                          context.tr('bc_posted', {'date': _publishedLabel}),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w400,

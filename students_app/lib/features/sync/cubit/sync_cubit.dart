@@ -20,6 +20,8 @@ class SyncCompleted extends SyncState {
 
 class SyncFailed extends SyncState {
   const SyncFailed(this.message);
+
+  /// Localization key (resolve with AppLocalizations in the UI).
   final String message;
 }
 
@@ -29,12 +31,13 @@ class SyncCubit extends Cubit<SyncState> {
   final SyncRepository _repository;
 
   Future<void> syncNow() async {
+    if (state is SyncInProgress || isClosed) return;
     emit(const SyncInProgress());
     try {
       final summary = await _repository.syncPendingResults();
-      emit(SyncCompleted(summary));
-    } catch (e) {
-      emit(SyncFailed(e.toString()));
+      if (!isClosed) emit(SyncCompleted(summary));
+    } catch (_) {
+      if (!isClosed) emit(const SyncFailed('syncFailed'));
     }
   }
 }

@@ -156,8 +156,8 @@ class _ResultsHistoryScreenState extends State<ResultsHistoryScreen> {
                       const SizedBox(height: 3),
                       Text(
                         stats.totalTests > 0
-                            ? 'Level $level • Next unlock at ${stats.xpForNextLevel} XP'
-                            : 'Take your first test to earn XP and level up!',
+                            ? context.tr('rh_next_unlock', {'level': level.toString(), 'xp': stats.xpForNextLevel.toString()})
+                            : context.tr('rh_first_test'),
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -213,7 +213,7 @@ class _ResultsHistoryScreenState extends State<ResultsHistoryScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Level $level Progress',
+                      context.tr('rh_level_progress', {'level': level.toString()}),
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -283,7 +283,7 @@ class _ResultsHistoryScreenState extends State<ResultsHistoryScreen> {
                       const Icon(Icons.error_outline, size: 48, color: Color(0xFFDC2626)),
                       const SizedBox(height: 12),
                       Text(
-                        state.message,
+                        context.tr(state.message),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 14,
@@ -295,7 +295,7 @@ class _ResultsHistoryScreenState extends State<ResultsHistoryScreen> {
                       TextButton.icon(
                         onPressed: () => context.read<ResultsCubit>().loadResults(),
                         icon: const Icon(Icons.refresh),
-                        label: const Text('Try Again'),
+                        label: Text(context.tr('rh_try_again')),
                       ),
                     ],
                   ),
@@ -485,19 +485,19 @@ class _ResultsHistoryScreenState extends State<ResultsHistoryScreen> {
                     child: Row(
                       children: [
                         _ModernFilterPill(
-                          label: 'All ($totalCount)',
+                          label: context.tr('rh_all', {'n': totalCount.toString()}),
                           isSelected: resultsState?.filterMode == 'ALL' || resultsState?.filterMode == null,
                           onTap: () => context.read<ResultsCubit>().setFilter('ALL'),
                         ),
                         const SizedBox(width: 8),
                         _ModernFilterPill(
-                          label: 'Exams (${stats?.examCount ?? 0})',
+                          label: context.tr('rh_exams', {'n': (stats?.examCount ?? 0).toString()}),
                           isSelected: resultsState?.filterMode == 'EXAM',
                           onTap: () => context.read<ResultsCubit>().setFilter('EXAM'),
                         ),
                         const SizedBox(width: 8),
                         _ModernFilterPill(
-                          label: 'Practice (${stats?.practiceCount ?? 0})',
+                          label: context.tr('rh_practice', {'n': (stats?.practiceCount ?? 0).toString()}),
                           isSelected: resultsState?.filterMode == 'PRACTICE',
                           onTap: () => context.read<ResultsCubit>().setFilter('PRACTICE'),
                         ),
@@ -825,7 +825,7 @@ class _ResultHistoryCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${result.correctCount} Correct  •  ${result.wrongCount} Wrong',
+                        context.tr('rh_correct_wrong', {'c': result.correctCount.toString(), 'w': result.wrongCount.toString()}),
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -852,7 +852,7 @@ class _ResultHistoryCard extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          result.isPassed ? 'PASSED' : 'NEEDS PRACTICE',
+                          result.isPassed ? context.tr('rh_passed') : context.tr('rh_needs_practice'),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -898,22 +898,22 @@ class _SyncBadge extends StatelessWidget {
       case SyncStatus.synced:
         color = const Color(0xFF059669);
         icon = Icons.check_circle_outline;
-        label = 'Synced';
+        label = context.tr('rh_synced');
         break;
       case SyncStatus.syncing:
         color = isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
         icon = Icons.sync;
-        label = 'Syncing';
+        label = context.tr('rh_syncing');
         break;
       case SyncStatus.pending:
         color = const Color(0xFFD97706);
         icon = Icons.cloud_queue;
-        label = 'Pending';
+        label = context.tr('rh_pending');
         break;
       case SyncStatus.failed:
         color = const Color(0xFFDC2626);
         icon = Icons.error_outline;
-        label = 'Failed';
+        label = context.tr('rh_failed');
         break;
     }
 

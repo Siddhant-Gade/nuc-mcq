@@ -33,7 +33,8 @@ class TestScreen extends StatefulWidget {
   State<TestScreen> createState() => _TestScreenState();
 }
 
-class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateMixin {
+class _TestScreenState extends State<TestScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   bool _showHelp = false;
   Timer? _accessRevocationTimer;
   int _lastQuestionIndex = 0;
@@ -46,6 +47,7 @@ class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _celebrationAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
@@ -64,9 +66,19 @@ class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _accessRevocationTimer?.cancel();
     _celebrationAnimController?.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Timers are throttled in background: recompute from the deadline and
+    // auto-submit if time ran out while away.
+    if (state == AppLifecycleState.resumed) {
+      context.read<TestEngineCubit>().syncTimer();
+    }
   }
 
   void _triggerXpCelebration(String message) {
@@ -213,6 +225,11 @@ class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateM
       ],
       child: BlocConsumer<TestEngineCubit, TestEngineState>(
       listener: (context, state) {
+        if (state.submitError != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.text(state.submitError!))),
+          );
+        }
         if (state.status == TestExecutionStatus.completed &&
             state.completedResult != null) {
           final questionBank = context.read<QuestionBankRepository>();
@@ -222,6 +239,9 @@ class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateM
             context.read<SyncCubit>().syncNow();
           } catch (_) {}
 
+          // Close any open dialog/sheet (e.g. on timer auto-submit) first.
+          final testRoute = ModalRoute.of(context);
+          Navigator.of(context).popUntil((r) => r == testRoute || r.isFirst);
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => ResultDetailScreen(
@@ -257,7 +277,7 @@ class _TestScreenState extends State<TestScreen> with SingleTickerProviderStateM
         if (state.test.questions.isEmpty) {
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Test'),
+              title: Text(l10n.text('test')),
             ),
             body: Center(
               child: Padding(

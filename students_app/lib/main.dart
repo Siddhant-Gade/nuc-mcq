@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'app/student_app.dart';
 import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
+import 'core/update/update_checker.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/repository/auth_repository.dart';
@@ -103,4 +104,10 @@ Future<void> main() async {
       syncRepository: syncRepository,
     ),
   );
+
+  // Non-blocking: runs after the first frame once the navigator exists.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final ctx = rootNavigatorKey.currentContext;
+    if (ctx != null) checkForUpdate(ctx, dio);
+  });
 }

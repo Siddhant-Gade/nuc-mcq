@@ -122,7 +122,7 @@ void main() {
 
       // Section B: Performance Over Time (Line Chart)
       expect(find.text('PERFORMANCE OVER TIME'), findsOneWidget);
-      expect(find.text('2 Attempts'), findsOneWidget);
+      expect(find.text('2 Attempt(s)'), findsOneWidget);
 
       // Section C: Subject-wise Performance
       expect(find.text('SUBJECT-WISE PERFORMANCE'), findsOneWidget);

@@ -15,38 +15,83 @@ class ResultsRepository {
   }
 
   final Dio? _dio;
-  static const _storageKey = 'student_app_test_results_v1';
+  static const _legacyKey = 'student_app_test_results_v1';
+  // Active storage key; null = no signed-in owner (empty, nothing persisted).
+  // Defaults to the legacy key until setOwner is called.
+  String? _storageKey = _legacyKey;
   final List<TestResultModel> _results = [];
-  bool _isLoaded = false;
+  Future<void>? _loadFuture;
 
-  Future<void> _loadFromLocalCache() async {
-    if (_isLoaded) return;
+  Future<void> _loadFromLocalCache() => _loadFuture ??= _doLoad();
+
+  /// Scopes local results to the signed-in user so a shared device never
+  /// shows or syncs one student's results under another account.
+  /// Pass null on sign-out: in-memory results are emptied, nothing is written.
+  Future<void> setOwner(String? authUserId) async {
+    final key = authUserId == null ? null : '${_legacyKey}_$authUserId';
+    // Silent re-auth (app resume) re-emits Authenticated; keep in-memory state.
+    if (key != null && key == _storageKey) return;
+    _storageKey = key;
+    _results.clear();
+    _loadFuture = null;
+    if (key == null) {
+      _loadFuture = Future.value();
+      return;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
-      final rawJson = prefs.getString(_storageKey);
+      // ponytail: legacy device-wide data goes to the first user who signs in;
+      // on a shared device that may be the wrong student. Acceptable since
+      // devices are mostly single-user; drop this once old installs age out.
+      final legacy = prefs.getString(_legacyKey);
+      if (legacy != null) {
+        if (prefs.getString(key) == null) await prefs.setString(key, legacy);
+        await prefs.remove(_legacyKey);
+      }
+    } catch (e) {
+      debugPrint('[ResultsRepository] legacy migration failed: $e');
+    }
+  }
+
+  Future<void> _doLoad() async {
+    final key = _storageKey;
+    if (key == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (key != _storageKey) return; // owner changed mid-load; drop stale data
+      final rawJson = prefs.getString(key);
       if (rawJson != null && rawJson.isNotEmpty) {
         final decoded = jsonDecode(rawJson) as List<dynamic>;
-        _results.clear();
+        final loaded = <TestResultModel>[];
         for (final item in decoded) {
-          if (item is Map<String, dynamic>) {
-            _results.add(TestResultModel.fromMap(item));
-          } else if (item is Map) {
-            _results.add(TestResultModel.fromMap(Map<String, dynamic>.from(item)));
+          if (item is Map) {
+            var r = TestResultModel.fromMap(Map<String, dynamic>.from(item));
+            // A result persisted as `syncing` was interrupted mid-upload.
+            if (r.syncStatus == SyncStatus.syncing) {
+              r = r.copyWith(syncStatus: SyncStatus.pending);
+            }
+            loaded.add(r);
           }
         }
+        // Keep anything saved while loading was in flight.
+        final ids = {for (final r in _results) r.clientEventId};
+        _results
+          ..addAll(loaded.where((r) => !ids.contains(r.clientEventId)))
+          ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
       }
-      _isLoaded = true;
-    } catch (_) {
-      _isLoaded = true;
+    } catch (e) {
+      // Parse/IO error: allow a retry on next access instead of caching failure.
+      _loadFuture = null;
+      debugPrint('[ResultsRepository] load failed: $e');
     }
   }
 
   Future<void> _persistToLocalCache() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = _results.map((r) => r.toMap()).toList();
-      await prefs.setString(_storageKey, jsonEncode(list));
-    } catch (_) {}
+    final key = _storageKey;
+    if (key == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final list = _results.map((r) => r.toMap()).toList();
+    await prefs.setString(key, jsonEncode(list));
   }
 
   /// Save a completed test result durably
@@ -67,7 +112,7 @@ class ResultsRepository {
   /// Get results pending sync
   Future<List<TestResultModel>> getPendingResults() async {
     await _loadFromLocalCache();
-    return _results.where((r) => r.syncStatus == SyncStatus.pending || r.syncStatus == SyncStatus.failed).toList();
+    return _results.where((r) => r.syncStatus != SyncStatus.synced).toList();
   }
 
   /// Update the sync status of a specific result record
@@ -199,13 +244,21 @@ class ResultsRepository {
     return getAllResults();
   }
 
+  /// Removes only synced results, never pending/failed/syncing ones.
+  Future<void> clearSynced() async {
+    await _loadFromLocalCache();
+    _results.removeWhere((r) => r.syncStatus == SyncStatus.synced);
+    await _persistToLocalCache();
+  }
+
   /// Clears in-memory and local durable cache (e.g. when student logs out).
   Future<void> clear() async {
     _results.clear();
-    _isLoaded = true;
+    _loadFuture = Future.value();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_storageKey);
+      final key = _storageKey;
+      if (key != null) await prefs.remove(key);
     } catch (_) {}
   }
 
@@ -233,7 +286,7 @@ class ResultsRepository {
     final practiceCount = _results.where((r) => r.testMode.code == 'PRACTICE').length;
     final totalPercentage = _results.fold<double>(0, (sum, r) => sum + r.percentage);
     final passCount = _results.where((r) => r.isPassed).length;
-    final pendingSyncCount = _results.where((r) => r.syncStatus == SyncStatus.pending).length;
+    final pendingSyncCount = _results.where((r) => r.syncStatus == SyncStatus.pending || r.syncStatus == SyncStatus.syncing).length;
 
     // Gamification Calculations
     // Correct questions award 10 XP; passing an exam awards 50 bonus XP

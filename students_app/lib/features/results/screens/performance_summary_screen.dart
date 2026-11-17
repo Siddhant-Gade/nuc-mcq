@@ -68,7 +68,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
             color: primaryTextColor,
           ),
           onPressed: () => Navigator.of(context).pop(),
-          tooltip: 'Back',
+          tooltip: context.tr('ps_back'),
         ),
         actions: [
           IconButton(
@@ -77,7 +77,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
               size: 22,
               color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
             ),
-            tooltip: 'Refresh analytics',
+            tooltip: context.tr('ps_refresh'),
             onPressed: () => context.read<ResultsCubit>().loadResults(),
           ),
           const SizedBox(width: 8),
@@ -108,7 +108,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                     Icon(Icons.error_outline_rounded, size: 48, color: Colors.red[400]),
                     const SizedBox(height: 12),
                     Text(
-                      'Failed to load performance analytics',
+                      context.tr('ps_load_failed'),
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -117,7 +117,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      state.message,
+                      context.tr(state.message),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.inter(fontSize: 13, color: secondaryTextColor),
                     ),
@@ -125,7 +125,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                     ElevatedButton.icon(
                       onPressed: () => context.read<ResultsCubit>().loadResults(),
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Retry'),
+                      label: Text(context.tr('retry')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1D4ED8),
                         foregroundColor: Colors.white,
@@ -281,7 +281,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
       child: Row(
         children: [
           _FilterChip(
-            label: 'All ($totalCount)',
+            label: context.tr('rh_all', {'n': totalCount.toString()}),
             isSelected: _filterMode == 'ALL',
             isDark: isDark,
             onTap: () {
@@ -295,7 +295,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
           ),
           const SizedBox(width: 8),
           _FilterChip(
-            label: 'Exams ($examCount)',
+            label: context.tr('rh_exams', {'n': examCount.toString()}),
             isSelected: _filterMode == 'EXAM',
             isDark: isDark,
             onTap: () {
@@ -309,7 +309,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
           ),
           const SizedBox(width: 8),
           _FilterChip(
-            label: 'Practice ($practiceCount)',
+            label: context.tr('rh_practice', {'n': practiceCount.toString()}),
             isSelected: _filterMode == 'PRACTICE',
             isDark: isDark,
             onTap: () {
@@ -361,7 +361,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No Analytics Available',
+            context.tr('ps_none_title'),
             style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -371,8 +371,8 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
           const SizedBox(height: 8),
           Text(
             _filterMode == 'ALL'
-                ? 'Complete an assessment or practice test to see your performance metrics and score trends.'
-                : 'No $_filterMode tests recorded yet. Complete one to unlock specific analytics.',
+                ? context.tr('ps_none_all')
+                : context.tr('ps_none_mode', {'mode': _filterMode}),
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 13,
@@ -445,7 +445,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
               final cardTotalTests = _MetricCard(
                 label: l10n.text('history_total_tests'),
                 value: '${data.totalTests}',
-                subtitle: '${data.passRate.toStringAsFixed(0)}% Pass',
+                subtitle: context.tr('ps_pass_pct', {'p': data.passRate.toStringAsFixed(0)}),
                 accentColor: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
                 isDark: isDark,
               );
@@ -459,7 +459,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
               final cardTotalTime = _MetricCard(
                 label: l10n.text('analytics_total_time'),
                 value: PerformanceAnalyticsData.formatDuration(data.totalTimeSeconds),
-                subtitle: 'Avg ${PerformanceAnalyticsData.formatDuration(data.averageTimeSeconds)}',
+                subtitle: context.tr('ps_avg_time', {'t': PerformanceAnalyticsData.formatDuration(data.averageTimeSeconds)}),
                 accentColor: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
                 isDark: isDark,
               );
@@ -601,8 +601,8 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                     children: [
                       Text(
                         hasDelta
-                            ? (deltaPositive ? 'Positive Score Progression' : 'Score Variation')
-                            : 'Score Trajectory',
+                            ? (deltaPositive ? context.tr('ps_trend_positive') : context.tr('ps_trend_variation'))
+                            : context.tr('ps_trend_trajectory'),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -613,7 +613,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        data.trendDescription ?? 'Keep taking tests to observe score trends.',
+                        data.trendDescription ?? context.tr('ps_trend_keep'),
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: secondaryTextColor,
@@ -677,7 +677,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${data.strongestSubject!.averageScore.toStringAsFixed(0)}% average (${data.strongestSubject!.testCount} tests)',
+                              context.tr('ps_avg_tests', {'p': data.strongestSubject!.averageScore.toStringAsFixed(0), 'n': data.strongestSubject!.testCount.toString()}),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
@@ -738,7 +738,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${data.weakestSubject!.averageScore.toStringAsFixed(0)}% average (${data.weakestSubject!.testCount} tests)',
+                              context.tr('ps_avg_tests', {'p': data.weakestSubject!.averageScore.toStringAsFixed(0), 'n': data.weakestSubject!.testCount.toString()}),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
@@ -823,7 +823,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                 isDark: isDark,
               ),
               Text(
-                '${attempts.length} Attempt${attempts.length != 1 ? 's' : ''}',
+                context.tr('ps_attempts', {'n': attempts.length.toString()}),
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -929,7 +929,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                           runSpacing: 4,
                           children: [
                             Text(
-                              'Attempt #${selectedIndex! + 1}: ${selectedAttempt.percentage.toStringAsFixed(0)}%',
+                              context.tr('ps_attempt_n', {'i': (selectedIndex! + 1).toString(), 'p': selectedAttempt.percentage.toStringAsFixed(0)}),
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -990,7 +990,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Report',
+                            context.tr('ps_report'),
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1087,7 +1087,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '${sm.testCount} test${sm.testCount != 1 ? 's' : ''}',
+                                context.tr('ps_tests_n', {'n': sm.testCount.toString()}),
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   color: secondaryTextColor,
@@ -1102,7 +1102,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  'Limited Data',
+                                  context.tr('ps_limited'),
                                   style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w600,
@@ -1115,7 +1115,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${sm.averageScore.toStringAsFixed(0)}% avg',
+                        context.tr('ps_avg_short', {'p': sm.averageScore.toStringAsFixed(0)}),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -1174,7 +1174,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                     runSpacing: 4,
                     children: [
                       Text(
-                        'Accuracy: ${sm.accuracy.toStringAsFixed(0)}% • ${sm.correctCount}/${sm.answeredCount} answered correctly',
+                        context.tr('ps_accuracy_line', {'acc': sm.accuracy.toStringAsFixed(0), 'c': sm.correctCount.toString(), 'a': sm.answeredCount.toString()}),
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           color: secondaryTextColor,
@@ -1195,7 +1195,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                           ),
                         ),
                         child: Text(
-                          isPassed ? 'Pass (>=50%)' : 'Needs Practice (<50%)',
+                          isPassed ? context.tr('ps_pass') : context.tr('ps_needs'),
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -1264,7 +1264,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
               ScalePress(
                 onTap: () => Navigator.of(context).pop(),
                 child: Text(
-                  'Back to History',
+                  context.tr('ps_back_history'),
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1365,7 +1365,7 @@ class _PerformanceSummaryScreenState extends State<PerformanceSummaryScreen> {
                             ),
                           ),
                           Text(
-                            attempt.isPassed ? 'Passed' : 'Failed',
+                            attempt.isPassed ? context.tr('ps_passed') : context.tr('ps_failed'),
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,

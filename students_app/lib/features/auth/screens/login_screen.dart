@@ -1,3 +1,4 @@
+import '../../../core/localization/app_localizations.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen>
                       ..showSnackBar(
                         SnackBar(
                           content: Text(
-                            error,
+                            context.tr(error),
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -135,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen>
 
                           // ── Institute Titles ──
                           Text(
-                            'New Unique Computers',
+                            context.tr('lg_title'),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 21,
@@ -148,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'MS-CIT Student Exam Portal',
+                            context.tr('lg_subtitle'),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 14,
@@ -200,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen>
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  'STUDENT AUTHENTICATION',
+                                  context.tr('lg_student_auth'),
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
@@ -257,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                 const _GoogleLogo(size: 20),
                                                 const SizedBox(width: 12),
                                                 Text(
-                                                  'Sign in with Google',
+                                                  context.tr('lg_google'),
                                                   style: GoogleFonts.inter(
                                                     fontSize: 15,
                                                     fontWeight: FontWeight.w700,
@@ -276,7 +277,7 @@ class _LoginScreenState extends State<LoginScreen>
 
                                 // ── Guidance Footnote ──
                                 Text(
-                                  'Sign in with the Gmail address registered during your institute admission.',
+                                  context.tr('lg_google_desc'),
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
@@ -334,7 +335,7 @@ class _LoginScreenState extends State<LoginScreen>
                                         ? null
                                         : () => _openRequestAccessSheet(context),
                                     icon: const Icon(Icons.how_to_reg_outlined, size: 18),
-                                    label: const Text('Request Student Access'),
+                                    label: Text(context.tr('lg_request_access')),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: isDark
                                           ? AppColors.darkBluePrimary
@@ -366,7 +367,7 @@ class _LoginScreenState extends State<LoginScreen>
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                'Need access? ',
+                                context.tr('lg_need_access'),
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
@@ -378,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen>
                               GestureDetector(
                                 onTap: () => _openRequestAccessSheet(context),
                                 child: Text(
-                                  'Submit Authorization Request',
+                                  context.tr('lg_submit_auth'),
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -517,7 +518,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = 'Could not select Google account. Please try again or enter manually.';
+        _errorMessage = context.tr('lg_err_google_pick');
       });
     }
   }
@@ -525,13 +526,13 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
   Future<void> _handleSubmitEmail([String? prefilledEmail, String? name]) async {
     final email = (prefilledEmail ?? _emailController.text).trim().toLowerCase();
     if (email.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your Gmail / email address.');
+      setState(() => _errorMessage = context.tr('lg_err_enter_email'));
       return;
     }
 
     final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
     if (!emailRegex.hasMatch(email)) {
-      setState(() => _errorMessage = 'Please enter a valid Gmail / email address.');
+      setState(() => _errorMessage = context.tr('lg_err_valid_email'));
       return;
     }
 
@@ -554,8 +555,8 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
         _isAlreadyPending = isPending;
         _successMessage = res['message']?.toString() ??
             (isPending
-                ? 'Your authorization request is already pending administrator approval.'
-                : 'Authorization request submitted successfully!');
+                ? context.tr('lg_already_pending')
+                : context.tr('lg_submitted'));
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -572,7 +573,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = 'Unable to connect to server. Please verify your connection.';
+        _errorMessage = context.tr('lg_err_connect');
       });
     }
   }
@@ -580,7 +581,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
   Future<void> _handleSubmitPrn() async {
     final prn = _prnController.text.trim();
     if (prn.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your Institute PRN / Roll Number.');
+      setState(() => _errorMessage = context.tr('lg_err_enter_prn'));
       return;
     }
 
@@ -600,8 +601,8 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
         _isAlreadyPending = isPending;
         _successMessage = res['message']?.toString() ??
             (isPending
-                ? 'Your authorization request is already pending administrator approval.'
-                : 'Authorization request submitted successfully!');
+                ? context.tr('lg_already_pending')
+                : context.tr('lg_submitted'));
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -618,7 +619,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = 'Unable to connect to server. Please verify your connection.';
+        _errorMessage = context.tr('lg_err_connect');
       });
     }
   }
@@ -674,7 +675,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Request Student Access',
+                          context.tr('lg_request_access'),
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -683,7 +684,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'MS-CIT Institute Authorization Portal',
+                          context.tr('lg_portal'),
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
@@ -726,7 +727,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        _isAlreadyPending ? 'Request Already Pending' : 'Request Submitted!',
+                        _isAlreadyPending ? context.tr('lg_req_pending') : context.tr('lg_req_submitted'),
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -757,7 +758,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                           ),
-                          child: const Text('Done'),
+                          child: Text(context.tr('lg_done')),
                         ),
                       ),
                     ],
@@ -811,7 +812,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Google / Gmail',
+                                  context.tr('lg_tab_google'),
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: _tabIndex == 0 ? FontWeight.w600 : FontWeight.w500,
@@ -863,7 +864,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Institute PRN',
+                                  context.tr('lg_tab_prn'),
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: _tabIndex == 1 ? FontWeight.w600 : FontWeight.w500,
@@ -885,7 +886,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                 // TAB 0: Google Account Picker & Manual Gmail
                 if (_tabIndex == 0) ...[
                   Text(
-                    'New students without an Institute PRN can request access directly using Google or Gmail.',
+                    context.tr('lg_no_prn_hint'),
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -915,7 +916,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                           const _GoogleLogo(size: 18),
                           const SizedBox(width: 10),
                           Text(
-                            'Select Google Account',
+                            context.tr('lg_select_google'),
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -938,7 +939,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
-                          'OR ENTER GMAIL MANUALLY',
+                          context.tr('lg_or_manual'),
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -964,8 +965,8 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                     enabled: !_isSubmitting,
                     onFieldSubmitted: (_) => _handleSubmitEmail(),
                     decoration: InputDecoration(
-                      labelText: 'Gmail / Email Address',
-                      hintText: 'e.g. yourname@gmail.com',
+                      labelText: context.tr('lg_email_label'),
+                      hintText: context.tr('lg_email_hint'),
                       prefixIcon: const Icon(Icons.email_outlined, size: 20),
                       filled: true,
                       fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
@@ -1004,7 +1005,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Entering an email manually requests authorization. Your administrator will verify and approve your account.',
+                            context.tr('lg_manual_note'),
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
@@ -1080,7 +1081,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                               ),
                             )
                           : Text(
-                              'Submit Request',
+                              context.tr('lg_submit_request'),
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -1091,7 +1092,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                 ] else ...[
                   // TAB 1: Institute PRN
                   Text(
-                    'Enter the PRN / Roll Number provided upon institute admission to request portal access.',
+                    context.tr('lg_prn_desc'),
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -1107,8 +1108,8 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                     enabled: !_isSubmitting,
                     onFieldSubmitted: (_) => _handleSubmitPrn(),
                     decoration: InputDecoration(
-                      labelText: 'Institute PRN / Roll Number',
-                      hintText: 'e.g. 2024001 or PRN-2024-001',
+                      labelText: context.tr('lg_prn_label'),
+                      hintText: context.tr('lg_prn_hint'),
                       prefixIcon: const Icon(Icons.badge_outlined, size: 20),
                       suffixIcon: _isResolving
                           ? const Padding(
@@ -1205,7 +1206,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'PRN not yet pre-matched. You can still submit for admin review.',
+                              context.tr('lg_prn_unmatched'),
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 color: isDark ? const Color(0xFFFFD54F) : const Color(0xFFB78103),
@@ -1281,7 +1282,7 @@ class _RequestAccessBottomSheetState extends State<_RequestAccessBottomSheet> {
                               ),
                             )
                           : Text(
-                              'Submit Request',
+                              context.tr('lg_submit_request'),
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,

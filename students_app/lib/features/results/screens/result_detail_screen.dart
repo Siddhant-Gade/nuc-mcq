@@ -106,7 +106,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_rounded),
-            tooltip: 'Share Scorecard',
+            tooltip: context.tr('rd_share_tooltip'),
             onPressed: () => _shareScorecard(context),
           ),
         ],
@@ -215,7 +215,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Percentage: ${(result.percentage).toStringAsFixed(1)}%',
+                    context.tr('rd_percentage', {'p': (result.percentage).toStringAsFixed(1)}),
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -273,7 +273,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              result.isPassed ? 'PASSED' : 'NEEDS PRACTICE',
+                              result.isPassed ? context.tr('rh_passed') : context.tr('rh_needs_practice'),
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -286,7 +286,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                           ],
                         ),
                         Text(
-                          '•  Min 40% Required',
+                          context.tr('rd_min_required'),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -384,7 +384,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                           runSpacing: 4,
                           children: [
                             Text(
-                              '+$earnedXp XP Earned',
+                              context.tr('rd_xp_earned', {'xp': earnedXp.toString()}),
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -400,7 +400,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                                   border: Border.all(color: const Color(0xFFA7F3D0)),
                                 ),
                                 child: Text(
-                                  '+50 PASS BONUS',
+                                  context.tr('rd_pass_bonus'),
                                   style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -413,8 +413,8 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                         const SizedBox(height: 3),
                         Text(
                           result.isPassed
-                              ? 'Great progress! Your score contributed to your student rank.'
-                              : 'Keep practicing to master topics and increase your score.',
+                              ? context.tr('rd_great_progress')
+                              : context.tr('rd_keep_practicing'),
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
@@ -469,7 +469,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'View & Share Score Card',
+                            context.tr('rd_view_share'),
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -477,7 +477,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                             ),
                           ),
                           Text(
-                            'Official scorecard • WhatsApp & Clipboard share',
+                            context.tr('rd_official_scorecard'),
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.w400,
@@ -561,7 +561,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                     const Icon(Icons.stars_rounded, size: 48, color: Color(0xFF059669)),
                     const SizedBox(height: 12),
                     Text(
-                      'Outstanding Performance!',
+                      context.tr('rd_outstanding'),
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -570,7 +570,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'All questions were answered correctly.',
+                      context.tr('rd_all_correct'),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.inter(
                         fontSize: 13,
@@ -803,7 +803,7 @@ class _QuestionReviewCardState extends State<_QuestionReviewCard> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      widget.isCorrect ? 'Correct' : 'Incorrect',
+                      widget.isCorrect ? context.tr('rd_correct') : context.tr('rd_incorrect'),
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -924,7 +924,7 @@ class _QuestionReviewCardState extends State<_QuestionReviewCard> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Explanation',
+                          context.tr('rd_explanation'),
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
