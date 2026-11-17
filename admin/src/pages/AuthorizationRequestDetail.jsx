@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getAuthorizationRequestById, getStudentById, approveAuthorizationRequest, rejectAuthorizationRequest } from '../services';
 import { getErrorMessage } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import ConfirmModal from '../components/ConfirmModal';
 import pageStyles from '../shared/styles/Page.module.css';
 import styles from './AuthorizationRequestDetail.module.css';
 function formatDate(iso, lang) {
@@ -26,6 +27,9 @@ export default function AuthorizationRequestDetail() {
     const [student, setStudent] = useState(null);
     const [loading, setLoading] = useState(true);
     const [actionError, setActionError] = useState(null);
+    const [loadError, setLoadError] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null);
     useEffect(() => {
         if (!id)
             return;
@@ -40,34 +44,34 @@ export default function AuthorizationRequestDetail() {
                     setStudent(s);
                 setLoading(false);
             }).catch(() => setLoading(false));
-        }).catch(() => setLoading(false));
+        }).catch((error) => { setLoadError(getErrorMessage(error)); setLoading(false); });
     }, [id]);
-    async function handleApprove() {
+    async function runAction() {
+        const approve = confirmAction === 'approve';
+        setConfirmAction(null);
         if (!request)
             return;
         setActionError(null);
+        setBusy(true);
         try {
-            await approveAuthorizationRequest(request.id);
-            setRequest((prev) => prev ? { ...prev, status: 'APPROVED', reviewedAt: new Date().toISOString() } : prev);
+            await (approve ? approveAuthorizationRequest : rejectAuthorizationRequest)(request.id);
+            setRequest((prev) => prev ? { ...prev, status: approve ? 'APPROVED' : 'REJECTED', reviewedAt: new Date().toISOString() } : prev);
         }
         catch (error) {
             setActionError(getErrorMessage(error));
         }
-    }
-    async function handleReject() {
-        if (!request)
-            return;
-        setActionError(null);
-        try {
-            await rejectAuthorizationRequest(request.id);
-            setRequest((prev) => prev ? { ...prev, status: 'REJECTED', reviewedAt: new Date().toISOString() } : prev);
-        }
-        catch (error) {
-            setActionError(getErrorMessage(error));
+        finally {
+            setBusy(false);
         }
     }
     if (loading) {
         return <div className={pageStyles.subtext}>{t('common.loading')}</div>;
+    }
+    if (loadError) {
+        return (<div className={pageStyles.errorBanner}>
+          <span>{loadError}</span>
+          <button className={pageStyles.errorRetryBtn} onClick={() => window.location.reload()}>{t('common.retry')}</button>
+        </div>);
     }
     if (!request) {
         return <div className={pageStyles.subtext}>{t('auth.noRequests')}</div>;
@@ -127,14 +131,6 @@ export default function AuthorizationRequestDetail() {
                 <p className={styles.infoLabel}>{t('authDetail.timestamp')}</p>
                 <p className={styles.infoValue}>{formatDate(request.requestedAt, language)}</p>
               </div>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.prevDevice')}</p>
-                <p className={`${styles.infoValue} ${styles.mono}`}>DEV-9A8B-7C6D</p>
-              </div>
-              <div>
-                <p className={styles.infoLabel}>{t('authDetail.newDevice')}</p>
-                <p className={`${styles.infoValue} ${styles.mono} ${styles.newDevice}`}>DEV-3F2E-1D0C</p>
-              </div>
             </div>
           </div>
 
@@ -145,11 +141,11 @@ export default function AuthorizationRequestDetail() {
             </div>
             <div className={styles.actionButtons}>
               {request.status === 'PENDING' ? (<>
-                  <button className={styles.rejectBtn} onClick={handleReject}>
+                  <button className={styles.rejectBtn} onClick={() => setConfirmAction('reject')} disabled={busy}>
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M13.5 4.5 4.5 13.5M4.5 4.5l9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
                     {t('authDetail.reject')}
                   </button>
-                  <button className={styles.approveBtn} onClick={handleApprove}>
+                  <button className={styles.approveBtn} onClick={() => setConfirmAction('approve')} disabled={busy}>
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9.5l3.5 3.5 6.5-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     {t('authDetail.approve')}
                   </button>
@@ -158,5 +154,7 @@ export default function AuthorizationRequestDetail() {
           </div>
         </div>
       </div>
+
+      {confirmAction && (<ConfirmModal title={t(`authDetail.${confirmAction}`)} message={t('authDetail.confirmMsg')} fields={[{ label: t('authDetail.title'), value: `${request.studentName} (${request.studentId})` }]} confirmLabel={t(`authDetail.${confirmAction}`)} onConfirm={runAction} onCancel={() => setConfirmAction(null)}/>)}
     </div>);
 }

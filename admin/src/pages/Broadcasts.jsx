@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { getBroadcasts, createBroadcast, updateBroadcast, publishBroadcast, deleteBroadcast } from '../services';
 import { getErrorMessage } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -24,6 +24,10 @@ export default function Broadcasts() {
     const [showForm, setShowForm] = useState(false);
     const [editingBroadcast, setEditingBroadcast] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState(null);
+    const [pendingPublish, setPendingPublish] = useState(null);
+    const createdIdRef = useRef(null);
     const { t } = useLanguage();
     const loadBroadcasts = useCallback(() => {
         setLoading(true);
@@ -47,34 +51,54 @@ export default function Broadcasts() {
         setEditingBroadcast(b);
         setShowForm(true);
     }
-    async function handleFormConfirm(data, action) {
+    function closeForm() {
+        createdIdRef.current = null;
+        setFormError(null);
+        setShowForm(false);
+        setEditingBroadcast(null);
+    }
+    async function submitForm(data, action) {
+        setSaving(true);
+        setFormError(null);
         try {
-            const audience = { audienceType: data.audienceType, targetBatchIds: data.targetBatchIds };
-            if (editingBroadcast) {
-                const updated = await updateBroadcast(editingBroadcast.id, { title: data.title, message: data.message, ...audience });
-                // Publishing stays one-way on the server; re-publishing is rejected.
-                const final = action === 'publish' && updated.status === 'DRAFT' ? await publishBroadcast(updated.id) : updated;
-                setBroadcasts((prev) => prev.map((b) => b.id === final.id ? final : b));
-            }
-            else if (action === 'publish') {
-                const created = await createBroadcast({ title: data.title, message: data.message, status: 'DRAFT', ...audience });
-                const published = await publishBroadcast(created.id);
-                setBroadcasts((prev) => [...prev, published]);
+            const body = { title: data.title, message: data.message, audienceType: data.audienceType, targetBatchIds: data.targetBatchIds };
+            // A retry after a failed publish reuses the draft that was already created.
+            const id = editingBroadcast?.id ?? createdIdRef.current;
+            let b;
+            if (id) {
+                b = await updateBroadcast(id, body);
             }
             else {
-                const created = await createBroadcast({ title: data.title, message: data.message, status: 'DRAFT', ...audience });
-                setBroadcasts((prev) => [...prev, created]);
+                b = await createBroadcast({ ...body, status: 'DRAFT' });
+                createdIdRef.current = b.id;
+                setBroadcasts((prev) => [...prev, b]);
             }
-            setShowForm(false);
-            setEditingBroadcast(null);
+            // Publishing stays one-way on the server; re-publishing is rejected.
+            if (action === 'publish' && b.status === 'DRAFT')
+                b = await publishBroadcast(b.id);
+            setBroadcasts((prev) => prev.map((x) => x.id === b.id ? b : x));
+            closeForm();
         }
         catch (error) {
-            setError(getErrorMessage(error));
+            setFormError(getErrorMessage(error));
+        }
+        finally {
+            setSaving(false);
         }
     }
-    async function handlePublish(b) {
+    function handleFormConfirm(data, action) {
+        if (action === 'publish')
+            setPendingPublish({ data });
+        else
+            submitForm(data, action);
+    }
+    async function handleConfirmPublish() {
+        const { data, broadcast } = pendingPublish;
+        setPendingPublish(null);
+        if (data)
+            return submitForm(data, 'publish');
         try {
-            const published = await publishBroadcast(b.id);
+            const published = await publishBroadcast(broadcast.id);
             setBroadcasts((prev) => prev.map((x) => x.id === published.id ? published : x));
         }
         catch (error) {
@@ -151,7 +175,7 @@ export default function Broadcasts() {
                 <td className={styles.dateCell}>{formatDate(b.createdAt)}</td>
                 <td className={styles.dateCell}>{formatDate(b.publishedAt)}</td>
                 <td className={styles.actionsCell}>
-                  {b.status === 'DRAFT' && (<button className={styles.publishBtn} title={t('broadcast.publish')} onClick={() => handlePublish(b)}>
+                  {b.status === 'DRAFT' && (<button className={styles.publishBtn} title={t('broadcast.publish')} onClick={() => setPendingPublish({ broadcast: b })}>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </button>)}
                   <button className={styles.editBtn} title={t('broadcast.edit')} onClick={() => handleEdit(b)}>
@@ -166,7 +190,9 @@ export default function Broadcasts() {
         </table>
       </div>
 
-      {showForm && (<BroadcastFormModal broadcast={editingBroadcast} onConfirm={handleFormConfirm} onCancel={() => { setShowForm(false); setEditingBroadcast(null); }}/>)}
+      {showForm && (<BroadcastFormModal broadcast={editingBroadcast} onConfirm={handleFormConfirm} saving={saving} error={formError} onCancel={closeForm}/>)}
+
+      {pendingPublish && (<ConfirmModal title={t('broadcast.publishConfirmTitle')} message={t('broadcast.publishConfirmMsg')} fields={[{ label: t('broadcast.titleLabel'), value: (pendingPublish.data ?? pendingPublish.broadcast).title }]} confirmLabel={t('broadcast.publish')} onConfirm={handleConfirmPublish} onCancel={() => setPendingPublish(null)}/>)}
 
       {deleteTarget && (<ConfirmModal title={t('broadcast.deleteTitle')} message={t('broadcast.deleteMsg')} fields={[{ label: t('broadcast.titleLabel'), value: deleteTarget.title }]} confirmLabel={t('broadcast.confirmDelete')} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)}/>)}
     </div>);

@@ -65,7 +65,7 @@ export default function EditStudentModal({ student, batches = [], onSave, onClos
         name: form.name.trim(),
         studentId: form.studentId.trim(),
         batchId: form.batchId,
-        email: form.email.trim() ? form.email.trim() : undefined,
+        email: form.email.trim() ? form.email.trim() : null,
         mobile: form.mobile.trim() ? form.mobile.trim() : undefined,
         courseInfo: form.courseInfo.trim() ? form.courseInfo.trim() : undefined,
         photoPath: form.photoPath || undefined,

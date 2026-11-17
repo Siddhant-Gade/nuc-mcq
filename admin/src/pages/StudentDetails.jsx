@@ -94,7 +94,11 @@ export default function StudentDetails() {
     }
     if (!student) {
         return (<div>
-        <p>{t('studentDetail.notFound')}</p>
+        {actionError && (<div className={pageStyles.errorBanner}>
+          <span>{actionError}</span>
+          <button className={pageStyles.errorRetryBtn} onClick={() => window.location.reload()}>{t('common.retry')}</button>
+        </div>)}
+        {!actionError && <p>{t('studentDetail.notFound')}</p>}
         <button className={styles.backBtn} onClick={() => navigate('/students')}>{t('studentDetail.backToList')}</button>
       </div>);
     }

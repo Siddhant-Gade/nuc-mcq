@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getBatches } from '../services';
 import { useLanguage } from '../contexts/LanguageContext';
 import styles from './BroadcastFormModal.module.css';
-export default function BroadcastFormModal({ broadcast, onConfirm, onCancel }) {
+export default function BroadcastFormModal({ broadcast, onConfirm, onCancel, saving = false, error = null }) {
     const { t } = useLanguage();
     const [title, setTitle] = useState(broadcast?.title ?? '');
     const [message, setMessage] = useState(broadcast?.message ?? '');
@@ -44,11 +44,11 @@ export default function BroadcastFormModal({ broadcast, onConfirm, onCancel }) {
         setTargetBatchIds((prev) => prev.includes(batchId) ? prev.filter((id) => id !== batchId) : [...prev, batchId]);
         clearError('targetBatchIds');
     }
-    return (<div className={styles.overlay} onClick={onCancel}>
+    return (<div className={styles.overlay} onClick={() => !saving && onCancel()}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h2 className={styles.title}>{broadcast ? t('broadcast.editTitle') : t('broadcast.formTitle')}</h2>
-          <button className={styles.closeBtn} onClick={onCancel}>
+          <button className={styles.closeBtn} onClick={onCancel} disabled={saving}>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M13.5 4.5 4.5 13.5M4.5 4.5l9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
         </div>
@@ -85,12 +85,13 @@ export default function BroadcastFormModal({ broadcast, onConfirm, onCancel }) {
             <textarea id="bmessage" className={`${styles.textarea} ${errors.message ? styles.inputError : ''}`} placeholder={t('broadcast.messagePlaceholder')} rows={5} value={message} onChange={(e) => { setMessage(e.target.value); clearError('message'); }}/>
             {errors.message && <span className={styles.errorText}>{errors.message}</span>}
           </div>
+          {error && <span className={styles.errorText} role="alert">{error}</span>}
         </form>
 
         <div className={styles.modalFooter}>
-          <button className={styles.cancelBtn} onClick={onCancel}>{t('broadcast.cancel')}</button>
-          <button className={styles.draftBtn} onClick={(e) => handleAction('draft', e)}>{t('broadcast.saveDraft')}</button>
-          <button className={styles.confirmBtn} onClick={(e) => handleAction('publish', e)}>{t('broadcast.publishBtn')}</button>
+          <button className={styles.cancelBtn} onClick={onCancel} disabled={saving}>{t('broadcast.cancel')}</button>
+          <button className={styles.draftBtn} onClick={(e) => handleAction('draft', e)} disabled={saving}>{t('broadcast.saveDraft')}</button>
+          <button className={styles.confirmBtn} onClick={(e) => handleAction('publish', e)} disabled={saving}>{t('broadcast.publishBtn')}</button>
         </div>
       </div>
     </div>);

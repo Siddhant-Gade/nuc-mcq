@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { restoreSession, signIn as signInService, signOut as signOutService, } from '../services/authService';
 import { getErrorMessage } from '../services/api';
+import { supabase } from '../services/supabaseClient';
 const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
     const [state, setState] = useState({ status: 'checking', identity: null, authError: null });
@@ -18,6 +19,14 @@ export function AuthProvider({ children }) {
         return () => {
             cancelled = true;
         };
+    }, []);
+    useEffect(() => {
+        // Expired/revoked sessions (see api.js onUnauthorized) end up here.
+        const { data } = supabase?.auth.onAuthStateChange((event) => {
+            if (event === 'SIGNED_OUT')
+                setState({ status: 'unauthenticated', identity: null, authError: null });
+        }) ?? {};
+        return () => data?.subscription.unsubscribe();
     }, []);
     const value = useMemo(() => ({
         ...state,

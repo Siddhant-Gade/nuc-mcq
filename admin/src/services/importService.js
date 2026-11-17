@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx';
 import { getStudents, createStudent } from './studentService';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function downloadTemplate() {
@@ -13,14 +14,14 @@ export async function downloadTemplate() {
 }
 export async function parseCsvFile(file) {
     const text = await file.text();
-    const lines = text.split(/\r?\n/).filter((l) => l.trim());
-    if (lines.length < 2)
+    // XLSX handles quoted fields/embedded commas; raw keeps IDs and mobiles as text.
+    const workbook = XLSX.read(text, { type: 'string', raw: true });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    if (!sheet)
         return [];
-    const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
-    return lines.slice(1).map((line) => {
-        const cols = line.split(',');
+    return XLSX.utils.sheet_to_json(sheet, { defval: '' }).map((raw) => {
         const row = {};
-        headers.forEach((h, i) => { row[h] = (cols[i] ?? '').trim(); });
+        Object.entries(raw).forEach(([h, v]) => { row[h.trim().toLowerCase()] = String(v).trim(); });
         return {
             studentId: row.studentid ?? row.student_id ?? '',
             name: row.name ?? '',
@@ -32,11 +33,8 @@ export async function parseCsvFile(file) {
     });
 }
 export async function validateRows(rows) {
-    let existingStudents = [];
-    try {
-        existingStudents = await getStudents();
-    }
-    catch {}
+    // Let a failed lookup propagate: validating without it would miss duplicates.
+    const existingStudents = await getStudents();
     const existingIds = new Set(existingStudents.map((s) => s.studentId));
     const existingEmails = new Set(existingStudents.map((s) => (s.email ?? '').toLowerCase()));
     return rows.map((row) => {

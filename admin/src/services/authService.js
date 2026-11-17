@@ -79,8 +79,10 @@ export async function restoreSession() {
         return { status: 'authenticated', identity };
     }
     catch (err) {
-        // Expired token or non-admin account — start clean.
-        await client.auth.signOut();
+        // Only drop the session when the backend rejects it; a network/5xx
+        // failure keeps it so a reload can retry.
+        if (err?.status === 401 || err?.status === 403)
+            await client.auth.signOut();
         const message = err?.message || 'Access denied: You are not authorized as an administrator.';
         throw new Error(message);
     }

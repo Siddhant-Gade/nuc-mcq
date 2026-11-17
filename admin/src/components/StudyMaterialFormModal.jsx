@@ -17,7 +17,7 @@ function validateFileType(file) {
         return true;
     return false;
 }
-export default function StudyMaterialFormModal({ material, onConfirm, onCancel }) {
+export default function StudyMaterialFormModal({ material, onConfirm, onCancel, saving = false, error = null }) {
     const { t } = useLanguage();
     const [kind, setKind] = useState(material?.kind ?? (material?.youtubeVideoId ? 'VIDEO' : 'DOCUMENT'));
     const [title, setTitle] = useState(material?.title ?? '');
@@ -104,11 +104,11 @@ export default function StudyMaterialFormModal({ material, onConfirm, onCancel }
             return (bytes / 1024).toFixed(1) + ' KB';
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     }
-    return (<div className={styles.overlay} onClick={onCancel}>
+    return (<div className={styles.overlay} onClick={() => !saving && onCancel()}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h2 className={styles.title}>{material ? t('material.editTitle') : t('material.formTitle')}</h2>
-          <button className={styles.closeBtn} onClick={onCancel}>
+          <button className={styles.closeBtn} onClick={onCancel} disabled={saving}>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M13.5 4.5 4.5 13.5M4.5 4.5l9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
         </div>
@@ -217,12 +217,13 @@ export default function StudyMaterialFormModal({ material, onConfirm, onCancel }
               )}
             </div>
           )}
+          {error && <span className={styles.errorText} role="alert">{error}</span>}
         </form>
 
         <div className={styles.modalFooter}>
-          <button className={styles.cancelBtn} onClick={onCancel}>{t('material.cancel')}</button>
-          <button className={styles.draftBtn} onClick={(e) => handleAction('draft', e)}>{t('material.saveDraft')}</button>
-          <button className={styles.confirmBtn} onClick={(e) => handleAction('publish', e)}>{t('material.publishBtn')}</button>
+          <button className={styles.cancelBtn} onClick={onCancel} disabled={saving}>{t('material.cancel')}</button>
+          <button className={styles.draftBtn} onClick={(e) => handleAction('draft', e)} disabled={saving}>{t('material.saveDraft')}</button>
+          <button className={styles.confirmBtn} onClick={(e) => handleAction('publish', e)} disabled={saving}>{t('material.publishBtn')}</button>
         </div>
       </div>
     </div>);

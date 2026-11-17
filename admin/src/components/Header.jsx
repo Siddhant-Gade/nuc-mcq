@@ -75,12 +75,16 @@ export default function Header() {
     const { t } = useLanguage();
     const auth = useAuth();
     const { toggleMobile } = useSidebar();
+    // Refetch each time search opens so new students/batches show up.
+    const searchActive = open || mobileSearchOpen;
     useEffect(() => {
+        if (!searchActive)
+            return;
         Promise.all([getStudents(), getBatches()]).then(([s, b]) => {
             setStudents(s);
             setBatches(b);
-        });
-    }, []);
+        }).catch(() => { });
+    }, [searchActive]);
     const batchNameMap = useMemo(() => new Map(batches.map((b) => [b.batchId, b.batchName])), [batches]);
     const studentResults = useMemo(() => students.map((s) => ({
         id: s.id,

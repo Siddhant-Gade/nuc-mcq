@@ -2,6 +2,8 @@ import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { downloadTemplate, parseCsvFile, validateRows, executeImport } from '../services/importService';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getErrorMessage } from '../services/api';
+import pageStyles from '../shared/styles/Page.module.css';
 import styles from './ImportAdmissions.module.css';
 
 function formatBytes(b) {
@@ -21,6 +23,7 @@ export default function ImportAdmissions() {
     const [validated, setValidated] = useState([]);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -63,12 +66,21 @@ export default function ImportAdmissions() {
     const handleFile = useCallback(async (f) => {
         setFile(f);
         setLoading(true);
+        setError(null);
         setSearchQuery('');
         setStatusFilter('ALL');
-        const parsed = await parseCsvFile(f);
-        setRows(parsed);
-        setLoading(false);
-        setStep('validate');
+        try {
+            const parsed = await parseCsvFile(f);
+            setRows(parsed);
+            setStep('validate');
+        }
+        catch (err) {
+            setFile(null);
+            setError(getErrorMessage(err));
+        }
+        finally {
+            setLoading(false);
+        }
     }, []);
 
     function onDrop(e) {
@@ -88,21 +100,36 @@ export default function ImportAdmissions() {
 
     async function onValidate() {
         setLoading(true);
+        setError(null);
         setSearchQuery('');
         setStatusFilter('ALL');
-        const v = await validateRows(rows);
-        setValidated(v);
-        setLoading(false);
-        setStep('review');
+        try {
+            setValidated(await validateRows(rows));
+            setStep('review');
+        }
+        catch (err) {
+            setError(getErrorMessage(err));
+        }
+        finally {
+            setLoading(false);
+        }
     }
 
     async function onImport() {
         setLoading(true);
+        setError(null);
         setStep('importing');
-        const r = await executeImport(validated);
-        setResult(r);
-        setLoading(false);
-        setStep('done');
+        try {
+            setResult(await executeImport(validated));
+            setStep('done');
+        }
+        catch (err) {
+            setError(getErrorMessage(err));
+            setStep('review');
+        }
+        finally {
+            setLoading(false);
+        }
     }
 
     function onReset() {
@@ -138,6 +165,11 @@ export default function ImportAdmissions() {
                 </div>
                 <span className={styles.subtitle}>{t('import.subtitle')}</span>
             </div>
+
+            {error && (<div className={pageStyles.errorBanner}>
+                <span>{error}</span>
+                <button className={pageStyles.errorRetryBtn} onClick={() => setError(null)}>Dismiss</button>
+            </div>)}
 
             <div className={styles.steps}>
                 {steps.map((s, i) => (

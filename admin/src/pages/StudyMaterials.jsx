@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { getStudyMaterials, uploadStudyMaterialDocument, createStudyMaterialVideo, updateStudyMaterial, publishStudyMaterial, deleteStudyMaterial, } from '../services';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getErrorMessage } from '../services/api';
@@ -43,6 +43,9 @@ export default function StudyMaterials() {
     const [showForm, setShowForm] = useState(false);
     const [editingMaterial, setEditingMaterial] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState(null);
+    const createdIdRef = useRef(null);
     const { t } = useLanguage();
     const loadMaterials = useCallback(() => {
         setLoading(true);
@@ -66,57 +69,39 @@ export default function StudyMaterials() {
         setEditingMaterial(m);
         setShowForm(true);
     }
+    function closeForm() {
+        createdIdRef.current = null;
+        setFormError(null);
+        setShowForm(false);
+        setEditingMaterial(null);
+    }
     async function handleFormConfirm(data, action) {
+        setSaving(true);
+        setFormError(null);
         try {
-            if (editingMaterial) {
-                const updateData = {
-                    title: data.title,
-                    description: data.description,
-                };
-                const updated = await updateStudyMaterial(editingMaterial.id, updateData);
-                if (action === 'publish' && updated.status !== 'PUBLISHED') {
-                    const published = await publishStudyMaterial(updated.id);
-                    setMaterials((prev) => prev.map((m) => m.id === published.id ? published : m));
-                }
-                else {
-                    setMaterials((prev) => prev.map((m) => m.id === updated.id ? updated : m));
-                }
+            // A retry after a failed publish reuses the draft that was already created.
+            const id = editingMaterial?.id ?? createdIdRef.current;
+            let m;
+            if (id) {
+                m = await updateStudyMaterial(id, { title: data.title, description: data.description });
             }
-            else if (data.kind === 'VIDEO') {
-                const created = await createStudyMaterialVideo({
-                    title: data.title,
-                    description: data.description,
-                    youtubeUrl: data.youtubeUrl,
-                    instituteId: 'INST001',
-                });
-                if (action === 'publish') {
-                    const published = await publishStudyMaterial(created.id);
-                    setMaterials((prev) => [published, ...prev]);
-                }
-                else {
-                    setMaterials((prev) => [created, ...prev]);
-                }
+            else {
+                m = data.kind === 'VIDEO'
+                    ? await createStudyMaterialVideo({ title: data.title, description: data.description, youtubeUrl: data.youtubeUrl, instituteId: 'INST001' })
+                    : await uploadStudyMaterialDocument({ title: data.title, description: data.description, instituteId: 'INST001', file: data.file });
+                createdIdRef.current = m.id;
+                setMaterials((prev) => [m, ...prev]);
             }
-            else if (data.file) {
-                const created = await uploadStudyMaterialDocument({
-                    title: data.title,
-                    description: data.description,
-                    instituteId: 'INST001',
-                    file: data.file,
-                });
-                if (action === 'publish') {
-                    const published = await publishStudyMaterial(created.id);
-                    setMaterials((prev) => [published, ...prev]);
-                }
-                else {
-                    setMaterials((prev) => [created, ...prev]);
-                }
-            }
-            setShowForm(false);
-            setEditingMaterial(null);
+            if (action === 'publish' && m.status !== 'PUBLISHED')
+                m = await publishStudyMaterial(m.id);
+            setMaterials((prev) => prev.map((x) => x.id === m.id ? m : x));
+            closeForm();
         }
         catch (error) {
-            setError(getErrorMessage(error));
+            setFormError(getErrorMessage(error));
+        }
+        finally {
+            setSaving(false);
         }
     }
     async function handlePublish(m) {
@@ -228,7 +213,7 @@ export default function StudyMaterials() {
         </table>
       </div>
 
-      {showForm && (<StudyMaterialFormModal material={editingMaterial} onConfirm={handleFormConfirm} onCancel={() => { setShowForm(false); setEditingMaterial(null); }}/>)}
+      {showForm && (<StudyMaterialFormModal material={editingMaterial} onConfirm={handleFormConfirm} saving={saving} error={formError} onCancel={closeForm}/>)}
 
       {deleteTarget && (<ConfirmModal title={t('material.deleteTitle')} message={t('material.deleteMsg')} fields={[{ label: t('material.titleLabel'), value: deleteTarget.title }]} confirmLabel={t('material.confirmDelete')} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)}/>)}
     </div>);

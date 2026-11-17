@@ -7,7 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import EditStudentModal from '../components/EditStudentModal';
 import pageStyles from '../shared/styles/Page.module.css';
 import styles from './StudentList.module.css';
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 20;
 function statusClass(status) {
     if (status === 'ACTIVE')
         return `${styles.badge} ${styles.badgeActive}`;
@@ -41,6 +41,7 @@ export default function StudentList() {
     const [page, setPage] = useState(1);
     const [editingStudent, setEditingStudent] = useState(null);
     const [loadError, setLoadError] = useState(null);
+    const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
     const { t } = useLanguage();
     useEffect(() => {
@@ -49,7 +50,8 @@ export default function StudentList() {
             setStudents(s);
             setBatches(b);
         })
-            .catch((error) => setLoadError(getErrorMessage(error)));
+            .catch((error) => setLoadError(getErrorMessage(error)))
+            .finally(() => setLoading(false));
     }, []);
     const batchMap = useMemo(() => {
         const m = new Map();
@@ -68,14 +70,16 @@ export default function StudentList() {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, totalPages);
     const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-    
+    // Current page +/- 2, so large lists don't render a button per page.
+    const pageWindow = Array.from({ length: totalPages }, (_, i) => i + 1).filter((n) => Math.abs(n - currentPage) <= 2);
+
     function exportToExcel() {
-        if (!students || students.length === 0) {
+        if (filtered.length === 0) {
             alert('No student records found to export.');
             return;
         }
 
-        const dataToExport = filtered.length > 0 ? filtered : students;
+        const dataToExport = filtered;
 
         const rows = dataToExport.map((s, index) => ({
             'Sr. No.': index + 1,
@@ -195,7 +199,7 @@ export default function StudentList() {
             </tr>
           </thead>
           <tbody>
-            {paged.length === 0 && (<tr><td colSpan={7} className={styles.emptyRow}>{t('students.noStudents')}</td></tr>)}
+            {paged.length === 0 && (<tr><td colSpan={7} className={styles.emptyRow}>{loading ? t('common.loading') : t('students.noStudents')}</td></tr>)}
             {paged.map((s) => (<tr key={s.id}>
                 <td>
                   {s.photoPath ? (<img src={s.photoPath} alt={s.name} className={styles.avatarImg}/>) : (<div className={styles.avatarInitial} style={{ background: avatarColor(s.name) }}>
@@ -237,10 +241,10 @@ export default function StudentList() {
           <button className={styles.pageBtn} disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (<button key={n} className={`${styles.pageBtn} ${n === currentPage ? styles.pageBtnActive : ''}`} onClick={() => setPage(n)}>
+          {pageWindow.map((n) => (<button key={n} className={`${styles.pageBtn} ${n === currentPage ? styles.pageBtnActive : ''}`} onClick={() => setPage(n)}>
               {n}
             </button>))}
-          {totalPages > 3 && currentPage < totalPages - 1 && (<span className={styles.pageEllipsis}>...</span>)}
+          {currentPage + 2 < totalPages && (<span className={styles.pageEllipsis}>...</span>)}
           <button className={styles.pageBtn} disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>

@@ -16,6 +16,8 @@ import QuestionFormModal from '../components/QuestionFormModal';
 import QuestionDetailModal from '../components/QuestionDetailModal';
 import styles from './QuestionBank.module.css';
 
+const PAGE_SIZE = 50;
+
 export default function QuestionBank() {
     const [summary, setSummary] = useState(null);
     const [questions, setQuestions] = useState([]);
@@ -42,26 +44,50 @@ export default function QuestionBank() {
     // Filters for Live Explorer
     const [selectedSection, setSelectedSection] = useState('ALL');
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [page, setPage] = useState(0);
+    const [loadError, setLoadError] = useState(null);
+    const [total, setTotal] = useState(0);
+    const [confirmUpload, setConfirmUpload] = useState(false);
+    const loadSeq = useRef(0);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery.trim());
+            setPage(0);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     const loadData = useCallback(async () => {
+        const seq = ++loadSeq.current;
         try {
             setLoading(true);
+            setLoadError(null);
             const [sum, qList] = await Promise.all([
                 getQuestionBankSummary(),
                 getQuestionList({
                     section: selectedSection === 'ALL' ? undefined : selectedSection,
-                    search: searchQuery.trim() || undefined,
-                    limit: 100,
+                    search: debouncedSearch || undefined,
+                    limit: PAGE_SIZE,
+                    offset: page * PAGE_SIZE,
                 }),
             ]);
+            if (seq !== loadSeq.current)
+                return; // stale response
             setSummary(sum);
             setQuestions(qList.questions);
+            setTotal(qList.total);
         } catch (err) {
+            if (seq !== loadSeq.current)
+                return;
             console.error(err);
+            setLoadError(err instanceof Error ? err.message : 'Failed to load questions.');
         } finally {
-            setLoading(false);
+            if (seq === loadSeq.current)
+                setLoading(false);
         }
-    }, [selectedSection, searchQuery]);
+    }, [selectedSection, debouncedSearch, page]);
 
     useEffect(() => {
         loadData();
@@ -160,6 +186,7 @@ export default function QuestionBank() {
     async function handleConfirmUpload() {
         if (parsedItems.length === 0)
             return;
+        setConfirmUpload(false);
         try {
             setUploading(true);
             setStatusMsg(null);
@@ -291,6 +318,13 @@ export default function QuestionBank() {
                     }`}
                 >
                     {statusMsg.text}
+                </div>
+            )}
+
+            {loadError && (
+                <div className={`${styles.statusMessage} ${styles.errorMessage}`}>
+                    {loadError}{' '}
+                    <button type="button" className={styles.secondaryBtn} onClick={loadData}>Retry</button>
                 </div>
             )}
 
@@ -428,7 +462,7 @@ export default function QuestionBank() {
                                 <button
                                     type="button"
                                     className={styles.primaryBtn}
-                                    onClick={handleConfirmUpload}
+                                    onClick={() => setConfirmUpload(true)}
                                     disabled={uploading}
                                 >
                                     {uploading ? 'Uploading to Database...' : `Confirm & Upload (${parsedItems.length} Qs)`}
@@ -581,7 +615,7 @@ export default function QuestionBank() {
                         <select
                             className={styles.selectInput}
                             value={selectedSection}
-                            onChange={(e) => setSelectedSection(e.target.value)}
+                            onChange={(e) => { setSelectedSection(e.target.value); setPage(0); }}
                         >
                             <option value="ALL">All Syllabus Topics</option>
                             {summary &&
@@ -667,11 +701,16 @@ export default function QuestionBank() {
                 </div>
 
                 <div className={styles.tableSubtext}>
-                    {searchQuery ? (
-                        <span>Found {questions.length} matching questions</span>
+                    {/* ponytail: API total ignores search/section filters, so only trust it when unfiltered */}
+                    {debouncedSearch || selectedSection !== 'ALL' ? (
+                        <span>Showing {questions.length} matching questions (page {page + 1})</span>
                     ) : (
-                        <span>Showing {questions.length} questions</span>
+                        <span>Showing {questions.length ? page * PAGE_SIZE + 1 : 0}-{page * PAGE_SIZE + questions.length} of {total} questions</span>
                     )}
+                    {' '}
+                    <button type="button" className={styles.secondaryBtn} disabled={loading || page === 0} onClick={() => setPage((p) => p - 1)}>Prev</button>
+                    {' '}
+                    <button type="button" className={styles.secondaryBtn} disabled={loading || questions.length < PAGE_SIZE || (page + 1) * PAGE_SIZE >= total && !(debouncedSearch || selectedSection !== 'ALL')} onClick={() => setPage((p) => p + 1)}>Next</button>
                 </div>
             </div>
 
@@ -701,6 +740,17 @@ export default function QuestionBank() {
                         setDetailQuestion(null);
                         setEditingQuestion(q);
                     }}
+                />
+            )}
+
+            {confirmUpload && (
+                <ConfirmModal
+                    title="Replace Question Bank"
+                    message={`This will REPLACE all ${summary?.totalQuestions ?? 0} existing questions with the ${parsedItems.length} questions from ${parsedFileName}. This cannot be undone.`}
+                    confirmLabel={`Replace with ${parsedItems.length} Qs`}
+                    cancelText="Cancel"
+                    onConfirm={handleConfirmUpload}
+                    onCancel={() => setConfirmUpload(false)}
                 />
             )}
 
