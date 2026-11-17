@@ -1,7 +1,5 @@
 import { ApiError } from '../utils/api-error.js';
 import {
-    SESSION_COOKIE_NAME_DEV,
-    SESSION_COOKIE_NAME_PROD,
     SESSION_COOKIE_NAMES,
 } from '../config/session.config.js';
 
@@ -90,7 +88,10 @@ export const createAuthenticationMiddleware = (
                 if (identityService && session.authUserId) {
                     try {
                         resolvedStudent = await identityService.resolve(session.authUserId, session.identity?.email);
-                    } catch (_) {}
+                    } catch (err) {
+                        console.error('[auth] student identity resolve failed:', err?.message ?? err);
+                        return next(new ApiError(503, 'SERVICE_UNAVAILABLE', 'Identity service is temporarily unavailable.'));
+                    }
 
                     if (resolvedStudent) {
                         if (resolvedStudent.access?.status === 'REVOKED') {
@@ -163,7 +164,12 @@ export const createAuthenticationMiddleware = (
             request.auth = identity;
             request.authType = 'bearer';
             return next();
-        } catch {
+        } catch (err) {
+            // Infrastructure failures (identity lookup, JWKS fetch) are not the caller's fault: 503, not 401.
+            if ((err instanceof ApiError && err.statusCode >= 500) || err?.code === 'ERR_JWKS_TIMEOUT') {
+                console.error('[auth] token verification unavailable:', err?.message ?? err);
+                return next(err instanceof ApiError ? err : new ApiError(503, 'SERVICE_UNAVAILABLE', 'Authentication service is temporarily unavailable.'));
+            }
             return next(new ApiError(401, 'AUTHENTICATION_ERROR', 'Authentication token is invalid or expired.'));
         }
     };

@@ -69,6 +69,15 @@ export const createApp = ({
         response.status(200).json(successResponse({ status: 'healthy' }));
     });
 
+    app.get('/api/v1/app/version', (_request, response) => {
+        response.set('Cache-Control', 'public, max-age=300').status(200).json({
+            latest: process.env.APP_LATEST_VERSION ?? null,
+            min: process.env.APP_MIN_VERSION ?? null,
+            apkUrl: process.env.APP_APK_URL ?? null,
+            notes: process.env.APP_RELEASE_NOTES ?? null,
+        });
+    });
+
     app.use(createCookieMiddleware(process.env.NODE_ENV === 'production'));
     app.use(createCsrfMiddleware(allowedCorsOrigins));
 

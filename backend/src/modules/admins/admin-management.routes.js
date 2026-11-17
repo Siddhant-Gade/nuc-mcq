@@ -241,9 +241,23 @@ export function createAdminManagementRouter({ database, tokenVerifier, superAdmi
                 throw new ApiError(403, 'INVALID_PIN', 'Incorrect Security PIN/Pattern.');
             }
 
-            await database.execute(sql`
-                DELETE FROM admin_users WHERE id = ${id}
-            `);
+            await database.transaction(async (tx) => {
+                const result = await tx.execute(sql`DELETE FROM admin_users WHERE id = ${id} RETURNING email`);
+                const email = (result.rows || result)[0]?.email;
+                if (!email) return;
+                await tx.execute(sql`SAVEPOINT auth_cleanup`);
+                try {
+                    await tx.execute(sql`
+                        DELETE FROM auth.users WHERE LOWER(email) = LOWER(${email})
+                        AND NOT EXISTS (SELECT 1 FROM student_profile WHERE LOWER(email) = LOWER(${email}))
+                        AND NOT EXISTS (SELECT 1 FROM student_access sa WHERE sa.auth_user_id = auth.users.id)
+                    `);
+                    await tx.execute(sql`RELEASE SAVEPOINT auth_cleanup`);
+                } catch (error) {
+                    console.error('Failed to clean up auth.users for removed admin:', error);
+                    await tx.execute(sql`ROLLBACK TO SAVEPOINT auth_cleanup`);
+                }
+            });
 
             res.status(200).json(successResponse({ removed: true }));
         } catch (err) {

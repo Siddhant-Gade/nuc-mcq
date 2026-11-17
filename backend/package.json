@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "build": "node -e \"console.log('Pure JS backend ready.')\"",
     "lint": "eslint src",
-    "test": "node --test src/**/*.test.js",
+    "test": "node --import ./test-env.js --test src/**/*.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "node src/database/check-connection.js"

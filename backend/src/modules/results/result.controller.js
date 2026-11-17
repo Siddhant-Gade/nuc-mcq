@@ -34,7 +34,11 @@ export class ResultController {
             throw new ApiError(401, 'AUTHENTICATION_ERROR', 'Authentication token is required.');
         }
         const identity = await this.requireActiveStudent(authUserId, request.auth?.email);
-        const batchId = request.query.batchId || (request.query.scope === 'batch' ? identity.profile.batchId : undefined);
+        // Students may only scope the leaderboard to their own batch.
+        const requestedBatchId = typeof request.query.batchId === 'string' ? request.query.batchId : undefined;
+        const batchId = requestedBatchId === identity.profile.batchId || (requestedBatchId === undefined && request.query.scope === 'batch')
+            ? identity.profile.batchId
+            : undefined;
         const leaderboard = await this.service.getLeaderboard({
             batchId,
             instituteId: identity.profile.instituteId,

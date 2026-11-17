@@ -8,6 +8,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createAuthenticationMiddleware } from '../../middleware/auth.middleware.js';
 import { requireRoles } from '../../middleware/authorization.middleware.js';
+import { validateRequest } from '../../middleware/validation.middleware.js';
+import { questionBodySchema, questionIdParamsSchema } from './question-bank.schema.js';
 import { ApiError } from '../../utils/api-error.js';
 import { QuestionBankService } from './question-bank.service.js';
 
@@ -191,8 +193,8 @@ export const createAdminQuestionBankRouter = (verifier, service = new QuestionBa
         try {
             const section = req.query.section;
             const search = req.query.search;
-            const limit = parseInt(req.query.limit || '50', 10);
-            const offset = parseInt(req.query.offset || '0', 10);
+            const limit = Math.min(Math.max(parseInt(req.query.limit || '50', 10) || 50, 1), 200);
+            const offset = Math.max(parseInt(req.query.offset || '0', 10) || 0, 0);
             const result = await service.listQuestions('INST001', section, search, limit, offset);
             res.status(200).json({
                 success: true,
@@ -205,7 +207,7 @@ export const createAdminQuestionBankRouter = (verifier, service = new QuestionBa
         }
     });
     // Create individual question
-    router.post('/questions', async (req, res, next) => {
+    router.post('/questions', validateRequest({ body: questionBodySchema }), async (req, res, next) => {
         try {
             const uploadedBy = req.auth?.authUserId;
             const created = await service.createQuestion(req.body, uploadedBy, 'INST001');
@@ -219,7 +221,7 @@ export const createAdminQuestionBankRouter = (verifier, service = new QuestionBa
         }
     });
     // Get individual question by ID
-    router.get('/questions/:id', async (req, res, next) => {
+    router.get('/questions/:id', validateRequest({ params: questionIdParamsSchema }), async (req, res, next) => {
         try {
             const question = await service.getQuestionById(req.params.id, 'INST001');
             res.status(200).json({
@@ -231,7 +233,7 @@ export const createAdminQuestionBankRouter = (verifier, service = new QuestionBa
         }
     });
     // Update individual question by ID
-    router.put('/questions/:id', async (req, res, next) => {
+    router.put('/questions/:id', validateRequest({ params: questionIdParamsSchema, body: questionBodySchema }), async (req, res, next) => {
         try {
             const updated = await service.updateQuestion(req.params.id, req.body, 'INST001');
             res.status(200).json({
@@ -244,7 +246,7 @@ export const createAdminQuestionBankRouter = (verifier, service = new QuestionBa
         }
     });
     // Delete individual question by ID
-    router.delete('/questions/:id', async (req, res, next) => {
+    router.delete('/questions/:id', validateRequest({ params: questionIdParamsSchema }), async (req, res, next) => {
         try {
             const result = await service.deleteQuestion(req.params.id, 'INST001');
             res.status(200).json({

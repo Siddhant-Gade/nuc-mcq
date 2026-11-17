@@ -60,10 +60,9 @@ export const createStudyMaterialAdminRouter = (service, tokenVerifier, requireAc
     router.post('/documents', ...requireAdmin, uploadSingleDocument, validateRequest({ body: createDocumentBodySchema }), controller.createDocument);
     router.post('/videos', ...requireAdmin, validateRequest({ body: createVideoSchema }), controller.createVideo);
     router.patch('/:id', ...requireAdmin, validateRequest({ params: studyMaterialIdParamsSchema, body: updateStudyMaterialSchema }), controller.update);
-    router.get('/files/{*filePath}', async (request, response) => {
+    router.get('/files/{*filePath}', ...requireAdmin, async (request, response) => {
         const rawParam = request.params.filePath;
-        const rawPath = Array.isArray(rawParam) ? rawParam.join('/') : (rawParam || '');
-        const decoded = decodeURIComponent(rawPath);
+        const decoded = Array.isArray(rawParam) ? rawParam.join('/') : (rawParam || '');
         const buffer = await downloadDocumentBuffer(decoded);
         if (buffer) {
             const baseName = path.basename(decoded);

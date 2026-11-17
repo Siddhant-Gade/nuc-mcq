@@ -5,7 +5,7 @@ import { validateRequest } from '../../middleware/validation.middleware.js';
 import { ApiError } from '../../utils/api-error.js';
 import { successResponse } from '../../utils/api-response.js';
 import { BroadcastController } from './broadcast.controller.js';
-import { createBroadcastSchema, updateBroadcastSchema } from './broadcast.schema.js';
+import { broadcastIdParamsSchema, createBroadcastSchema, updateBroadcastSchema } from './broadcast.schema.js';
 /** Admin-only CRUD + publish surface under /api/v1/broadcasts. */
 export const createBroadcastAdminRouter = (service, tokenVerifier) => {
     const router = Router();
@@ -14,12 +14,10 @@ export const createBroadcastAdminRouter = (service, tokenVerifier) => {
     const requireAdmin = [authenticate, requireRoles('ADMIN')];
     router.get('/', ...requireAdmin, controller.list);
     router.post('/', ...requireAdmin, validateRequest({ body: createBroadcastSchema }), controller.create);
-    router.get('/:id', ...requireAdmin, 
-    // UUID validation happens in the service lookup; keep params strict here.
-    controller.getById);
+    router.get('/:id', ...requireAdmin, validateRequest({ params: broadcastIdParamsSchema }), controller.getById);
     router.patch('/:id', ...requireAdmin, validateRequest({ body: updateBroadcastSchema }), controller.update);
-    router.post('/:id/publish', ...requireAdmin, controller.publish);
-    router.delete('/:id', ...requireAdmin, controller.remove);
+    router.post('/:id/publish', ...requireAdmin, validateRequest({ params: broadcastIdParamsSchema }), controller.publish);
+    router.delete('/:id', ...requireAdmin, validateRequest({ params: broadcastIdParamsSchema }), controller.remove);
     return router;
 };
 /**

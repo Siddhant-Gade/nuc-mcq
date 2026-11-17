@@ -122,19 +122,26 @@ export class QuestionBankService {
         };
     }
     async listQuestions(instituteId = 'INST001', section, search, limit = 50, offset = 0) {
-        let query = this.db.select().from(questions).where(eq(questions.instituteId, instituteId)).$dynamic();
-        if (section && section !== 'ALL') {
-            query = query.where(eq(questions.section, section));
+        const conditions = [eq(questions.instituteId, instituteId)];
+        if (typeof section === 'string' && section && section !== 'ALL') {
+            conditions.push(eq(questions.section, section));
         }
-        if (search && search.trim()) {
+        if (typeof search === 'string' && search.trim()) {
             const q = `%${search.trim()}%`;
-            query = query.where(or(ilike(questions.questionEn, q), ilike(questions.section, q), ilike(questions.explanationEn, q)));
+            conditions.push(or(ilike(questions.questionEn, q), ilike(questions.section, q), ilike(questions.explanationEn, q)));
         }
-        const allMatched = await query.orderBy(questions.sr, desc(questions.createdAt)).limit(limit).offset(offset);
+        const where = and(...conditions);
+        const allMatched = await this.db
+            .select()
+            .from(questions)
+            .where(where)
+            .orderBy(questions.sr, desc(questions.createdAt))
+            .limit(limit)
+            .offset(offset);
         const countRes = await this.db
             .select({ count: sql `count(*)::int` })
             .from(questions)
-            .where(eq(questions.instituteId, instituteId));
+            .where(where);
         const mapped = allMatched.map((r) => this.toView(r));
         return { questions: mapped, total: countRes[0]?.count ?? 0 };
     }

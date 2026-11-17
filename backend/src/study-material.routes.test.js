@@ -410,3 +410,13 @@ test('deleting a material removes its stored object as well', async () => {
         await fixture.close();
     }
 });
+test('GET /files requires authentication', async () => {
+    const fixture = await startFixture();
+    try {
+        const response = await fetch(`${fixture.url}/api/v1/study-materials/files/..%2F..%2Fpackage.json`);
+        assert.equal(response.status, 401);
+    }
+    finally {
+        await fixture.close();
+    }
+});

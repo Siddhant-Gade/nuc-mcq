@@ -198,15 +198,12 @@ export class StudyMaterialService {
                 const message = existing.description && existing.description.trim().length > 0
                     ? existing.description
                     : `New study material has been added to your notes.`;
-                await Promise.allSettled(recipientIds.map((recipientAuthUserId) => {
-                    return this.notificationService.create({
-                        recipientAuthUserId,
-                        title,
-                        message,
-                        type: 'study_material',
-                        relatedRoute: '/notes',
-                    });
-                }));
+                await this.notificationService.createMany(recipientIds, {
+                    title,
+                    message,
+                    type: 'study_material',
+                    relatedRoute: '/notes',
+                });
 
                 // Dispatch FCM push notification
                 if (this.pushService) {

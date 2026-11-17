@@ -70,3 +70,21 @@ test('verified token identity overrides client-supplied identity', async () => {
         await fixture.close();
     }
 });
+test('infrastructure failures from the verifier return 503, not 401', async () => {
+    const { ApiError } = await import('../utils/api-error.js');
+    const app = express();
+    const unavailable = { verify: async () => { throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'down'); } };
+    app.get('/p', createAuthenticationMiddleware(unavailable), (_req, res) => res.sendStatus(200));
+    app.use(errorMiddleware);
+    const server = createServer(app);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/p`, { headers: { authorization: 'Bearer x' } });
+        assert.equal(response.status, 503);
+    }
+    finally {
+        server.close();
+        await once(server, 'close');
+    }
+});

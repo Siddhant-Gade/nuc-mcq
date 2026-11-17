@@ -17,6 +17,9 @@ export const createStudentSchema = z.object({
 });
 export const updateStudentSchema = createStudentSchema
     .partial()
+    .extend({
+    email: z.preprocess((value) => (value === '' ? null : value), z.email().nullable().optional()),
+})
     .refine((input) => Object.keys(input).length > 0, 'At least one student field must be provided.');
 export const updateStudentStatusSchema = z.object({
     status: z.enum(studentAccessStatuses),

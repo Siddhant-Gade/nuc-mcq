@@ -59,7 +59,7 @@ export class StudentService {
             throw error;
         }
     }
-    async updateAccessStatus(id, targetStatus, reviewerAuthUserId) {
+    async updateAccessStatus(id, targetStatus, _reviewerAuthUserId) {
         const currentAccess = await this.getAccessByStudentId(id);
         if (!allowedStatusTransitions[currentAccess.status].includes(targetStatus)) {
             throw new ApiError(422, 'BUSINESS_RULE_ERROR', `Student access cannot transition from ${currentAccess.status} to ${targetStatus}.`);

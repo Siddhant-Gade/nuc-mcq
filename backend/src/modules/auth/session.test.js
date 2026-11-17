@@ -122,7 +122,7 @@ const createMockStudentIdentityService = (accessStatus = 'ACTIVE') => ({
         },
         batchName: 'Morning Batch A',
     }),
-    requireActive: async (authUserId, email) => {
+    requireActive: async () => {
         if (accessStatus === 'REVOKED') {
             const err = new Error('Access revoked, contact administrator.');
             err.statusCode = 403;
@@ -348,7 +348,7 @@ test('POST /api/v1/auth/logout revokes session in DB and clears cookie', async (
     const sessionStore = new MockSessionStore();
     const fixture = await startTestFixture({ sessionStore });
     try {
-        const { rawToken, session } = await sessionStore.createSession({
+        const { rawToken } = await sessionStore.createSession({
             authUserId: '00000000-0000-4000-8000-000000000001',
             identity: { studentId: 'PRN12345', roles: ['STUDENT'] },
         });
@@ -515,3 +515,24 @@ test('Student web requests (X-Client-Type: STUDENT_WEB) CAN exchange Bearer toke
     }
 });
 
+
+test('CSRF rejects lookalike *.vercel.app origins but accepts configured origins', async () => {
+    const sessionStore = new MockSessionStore();
+    const fixture = await startTestFixture({ sessionStore, allowedCorsOrigins: ['https://admin.example.vercel.app'] });
+    try {
+        const { rawToken } = await sessionStore.createSession({
+            authUserId: '00000000-0000-4000-8000-000000000001',
+            identity: { studentId: 'PRN12345', roles: ['STUDENT'] },
+        });
+        const logout = (origin) => fetch(`${fixture.url}/api/v1/auth/logout`, {
+            method: 'POST',
+            headers: { cookie: `student_session=${rawToken}`, origin },
+        });
+        const evil = await logout('https://evil.vercel.app');
+        assert.equal(evil.status, 403);
+        assert.equal((await evil.json()).error.code, 'CSRF_VALIDATION_FAILED');
+        assert.equal((await logout('https://admin.example.vercel.app')).status, 200);
+    } finally {
+        await fixture.close();
+    }
+});

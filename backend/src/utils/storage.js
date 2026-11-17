@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sql } from 'drizzle-orm';
 import { env } from '../config/env.js';
 import { database } from '../database/client.js';
+import { ApiError } from './api-error.js';
 /**
  * Phase 13 shared storage boundary for study-material documents.
  * Supports Supabase Storage when configured, PostgreSQL bytea persistence
@@ -47,22 +48,23 @@ function getStorageClient() {
 export async function uploadDocument(materialId, instituteId, fileName, buffer, contentType) {
     const client = getStorageClient();
     const storagePath = `${instituteId}/${materialId}/${fileName}`;
+    let stored = false;
     if (client !== null) {
         try {
-            const { error } = await client.storage.from(BUCKET_NAME).upload(storagePath, buffer, {
-                contentType,
-                upsert: true,
-            });
-            if (error !== null && error.message?.toLowerCase().includes('bucket')) {
+            const options = { contentType, upsert: true };
+            let { error } = await client.storage.from(BUCKET_NAME).upload(storagePath, buffer, options);
+            if (error && error.message?.toLowerCase().includes('bucket')) {
                 await client.storage.createBucket(BUCKET_NAME, { public: false }).catch(() => {});
-                await client.storage.from(BUCKET_NAME).upload(storagePath, buffer, {
-                    contentType,
-                    upsert: true,
-                });
+                ({ error } = await client.storage.from(BUCKET_NAME).upload(storagePath, buffer, options));
+            }
+            if (error) {
+                console.error('Supabase upload failed:', error.message);
+            } else {
+                stored = true;
             }
         }
         catch (err) {
-            console.warn('Supabase storage exception, falling back to DB/local storage:', err.message);
+            console.error('Supabase storage exception, falling back to DB/local storage:', err.message);
         }
     }
     // Persist in PostgreSQL so cloud deployments with ephemeral disks (Render) always retain the document
@@ -76,8 +78,9 @@ export async function uploadDocument(materialId, instituteId, fileName, buffer, 
             SET content_type = EXCLUDED.content_type,
                 file_base64 = EXCLUDED.file_base64;
         `);
+        stored = true;
     } catch (dbErr) {
-        console.warn('DB blob backup warning:', dbErr.message);
+        console.error('DB blob backup failed:', dbErr.message);
     }
     // Local storage copy
     try {
@@ -85,11 +88,26 @@ export async function uploadDocument(materialId, instituteId, fileName, buffer, 
         fs.mkdirSync(localTargetDir, { recursive: true });
         const localFilePath = path.join(localTargetDir, fileName);
         fs.writeFileSync(localFilePath, buffer);
-    } catch (_) {}
+        stored = true;
+    } catch (err) {
+        console.error('Local document write failed:', err.message);
+    }
+    if (!stored) {
+        throw new ApiError(500, 'STORAGE_ERROR', 'The document could not be stored.');
+    }
     return { path: storagePath };
+}
+/** Rejects empty, absolute, drive-qualified, NUL-containing and '..' paths. */
+export function isSafeRelativePath(filePath) {
+    if (typeof filePath !== 'string' || filePath.length === 0 || filePath.includes('\u0000')) return false;
+    if (path.isAbsolute(filePath) || /^[a-zA-Z]:/.test(filePath) || filePath.startsWith('/') || filePath.startsWith('\\')) return false;
+    return !filePath.split(/[\\/]/).includes('..');
 }
 /** Downloads document bytes from Supabase Storage, local disk, or PostgreSQL fallback table. */
 export async function downloadDocumentBuffer(filePath) {
+    if (!isSafeRelativePath(filePath)) {
+        return null;
+    }
     const client = getStorageClient();
     if (client !== null) {
         try {
@@ -101,11 +119,13 @@ export async function downloadDocumentBuffer(filePath) {
         } catch (_) {}
     }
     // Try local disk
-    const candidates = [
-        path.resolve(process.cwd(), 'uploads', 'study-materials', filePath),
-        path.resolve(process.cwd(), 'backend', 'uploads', 'study-materials', filePath),
+    const bases = [
+        path.resolve(process.cwd(), 'uploads', 'study-materials'),
+        path.resolve(process.cwd(), 'backend', 'uploads', 'study-materials'),
     ];
-    const safePath = candidates.find((candidate) => fs.existsSync(candidate));
+    const safePath = bases
+        .map((base) => ({ base, resolved: path.resolve(base, filePath) }))
+        .find(({ base, resolved }) => resolved.startsWith(base + path.sep) && fs.existsSync(resolved))?.resolved;
     if (safePath) {
         return fs.readFileSync(safePath);
     }

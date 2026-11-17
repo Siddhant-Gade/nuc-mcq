@@ -42,10 +42,13 @@ export class DrizzleDeviceTokenRepository {
     /**
      * Remove a token on logout or invalidation.
      */
-    async deleteToken(fcmToken) {
+    async deleteToken(fcmToken, authUserId) {
         await this.database
             .delete(studentDeviceTokens)
-            .where(eq(studentDeviceTokens.fcmToken, fcmToken));
+            .where(and(
+                eq(studentDeviceTokens.fcmToken, fcmToken),
+                eq(studentDeviceTokens.authUserId, authUserId),
+            ));
     }
 
     /**

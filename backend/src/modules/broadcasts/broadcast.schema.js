@@ -47,3 +47,4 @@ export const updateBroadcastSchema = z
         });
     }
 });
+export const broadcastIdParamsSchema = z.object({ id: z.uuid('Broadcast ID must be a UUID.') });

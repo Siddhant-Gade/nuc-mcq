@@ -7,6 +7,7 @@ class FakeDatabase {
     questions = [];
 
     select(fields) {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias -- test fake
         const self = this;
         return {
             from() {
@@ -49,6 +50,7 @@ class FakeDatabase {
     }
 
     insert() {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias -- test fake
         const self = this;
         return {
             values(rowOrRows) {
@@ -71,6 +73,7 @@ class FakeDatabase {
     }
 
     update() {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias -- test fake
         const self = this;
         return {
             set(updates) {
@@ -92,6 +95,7 @@ class FakeDatabase {
     }
 
     delete() {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias -- test fake
         const self = this;
         return {
             where() {
@@ -216,4 +220,31 @@ test('deleteQuestion deletes targeted question', async () => {
     const result = await service.deleteQuestion(created.id);
     assert.deepEqual(result, { deleted: true, id: created.id });
     assert.equal(fakeDb.questions.length, 0);
+});
+
+test('listQuestions combines institute, section and search filters for rows and total', async () => {
+    const { PgDialect } = await import('drizzle-orm/pg-core');
+    const dialect = new PgDialect();
+    const wheres = [];
+    const chain = (result) => {
+        const c = {
+            from: () => c,
+            where: (condition) => { wheres.push(dialect.sqlToQuery(condition)); return c; },
+            orderBy: () => c,
+            limit: () => c,
+            offset: () => c,
+            then: (resolve) => resolve(result),
+        };
+        return c;
+    };
+    const db = { select: (fields) => chain(fields ? [{ count: 7 }] : []) };
+    const service = new QuestionBankService(db);
+    const result = await service.listQuestions('INST9', 'MS Word', 'excel', 10, 0);
+    assert.equal(result.total, 7);
+    assert.equal(wheres.length, 2);
+    for (const { sql: text, params } of wheres) {
+        assert.ok(text.includes('"institute_id" = $1 and "question"."section" = $2 and ('), text);
+        assert.deepEqual(params.slice(0, 2), ['INST9', 'MS Word']);
+        assert.ok(params.includes('%excel%'));
+    }
 });

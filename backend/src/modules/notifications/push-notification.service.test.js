@@ -14,15 +14,15 @@ class FakeDeviceTokenRepository {
         return this.tokens.map((t) => ({ fcmToken: t }));
     }
 
-    async getTokensForBatch(batchId) {
+    async getTokensForBatch(_batchId) {
         return this.tokens.map((t) => ({ fcmToken: t }));
     }
 
-    async getTokensForBatches(batchIds) {
+    async getTokensForBatches(_batchIds) {
         return this.tokens.map((t) => ({ fcmToken: t }));
     }
 
-    async getTokensForAuthUsers(userIds) {
+    async getTokensForAuthUsers(_userIds) {
         return this.tokens.map((t) => ({ fcmToken: t }));
     }
 
@@ -54,7 +54,7 @@ test('PushNotificationService: deduplicates tokens and resolves ALL target', asy
     const service = new PushNotificationService(repo);
 
     let sentTokens = [];
-    service.sendToTokens = async (tokens, payload) => {
+    service.sendToTokens = async (tokens, _payload) => {
         sentTokens = tokens;
         return { sentCount: tokens.length, failedCount: 0 };
     };
@@ -76,7 +76,7 @@ test('PushNotificationService: resolves multiple batch IDs cleanly', async () =>
     const service = new PushNotificationService(repo);
 
     let sentTokens = [];
-    service.sendToTokens = async (tokens, payload) => {
+    service.sendToTokens = async (tokens, _payload) => {
         sentTokens = tokens;
         return { sentCount: tokens.length, failedCount: 0 };
     };

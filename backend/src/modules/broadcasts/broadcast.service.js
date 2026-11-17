@@ -120,15 +120,12 @@ export class BroadcastService {
                 const recipientIds = await this.repository.getTargetStudentAuthUserIds(targetBatches);
                 const title = 'Announcement: ' + existing.title;
                 const message = existing.message;
-                await Promise.allSettled(recipientIds.map((recipientAuthUserId) => {
-                    return this.notificationService.create({
-                        recipientAuthUserId,
-                        title,
-                        message,
-                        type: 'announcement',
-                        relatedRoute: '/broadcasts',
-                    });
-                }));
+                await this.notificationService.createMany(recipientIds, {
+                    title,
+                    message,
+                    type: 'announcement',
+                    relatedRoute: '/broadcasts',
+                });
             } catch (notifyErr) {
                 console.error('[BroadcastService] Failed to dispatch in-app notifications:', notifyErr);
             }

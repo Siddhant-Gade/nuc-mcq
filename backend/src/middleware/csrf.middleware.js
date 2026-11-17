@@ -5,7 +5,6 @@ export const isAllowedOrigin = (origin, allowedOrigins = []) => {
     if (!origin) return false;
     const allowedSet = new Set(allowedOrigins);
     if (allowedSet.has(origin)) return true;
-    if (origin.endsWith('.vercel.app') || origin.endsWith('.onrender.com')) return true;
     if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
     return false;
 };

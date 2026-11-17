@@ -54,6 +54,23 @@ test('health is public and returns the standard healthy response', async () => {
         await fixture.close();
     }
 });
+test('app version endpoint is public, cacheable and reads env', async () => {
+    process.env.APP_LATEST_VERSION = '1.2.3';
+    delete process.env.APP_MIN_VERSION;
+    const fixture = await startFixture();
+    try {
+        const response = await fetch(`${fixture.url}/api/v1/app/version`);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('cache-control'), 'public, max-age=300');
+        const body = await response.json();
+        assert.equal(body.latest, '1.2.3');
+        assert.equal(body.min, null);
+    }
+    finally {
+        delete process.env.APP_LATEST_VERSION;
+        await fixture.close();
+    }
+});
 test('unknown routes return a structured 404 response', async () => {
     const fixture = await startFixture();
     try {

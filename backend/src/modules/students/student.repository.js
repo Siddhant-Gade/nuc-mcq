@@ -130,24 +130,11 @@ export class DrizzleStudentRepository {
             if (student === undefined) {
                 throw new Error('Student insert did not return a record.');
             }
-            let authUserId = null;
-            if (student.email) {
-                try {
-                    const authRows = await transaction.execute(sql `SELECT id FROM auth.users WHERE LOWER(email) = LOWER(${student.email}) LIMIT 1`);
-                    if (authRows.rows.length > 0 && authRows.rows[0]?.id) {
-                        authUserId = authRows.rows[0].id;
-                    }
-                }
-                catch {
-                    // Ignore if auth.users schema is not present in mock/test DB
-                }
-            }
             const [access] = await transaction
                 .insert(studentAccess)
                 .values({
                 studentProfileId: student.id,
                 status: 'PENDING',
-                ...(authUserId ? { authUserId } : {}),
             })
                 .returning();
             if (access === undefined) {
@@ -157,12 +144,40 @@ export class DrizzleStudentRepository {
         });
     }
     async update(id, input) {
-        const [student] = await this.database
-            .update(studentProfiles)
-            .set({ ...input, updatedAt: new Date() })
-            .where(eq(studentProfiles.id, id))
-            .returning();
-        return student;
+        return this.database.transaction(async (tx) => {
+            const [before] = await tx.select().from(studentProfiles).where(eq(studentProfiles.id, id)).limit(1);
+            const [student] = await tx
+                .update(studentProfiles)
+                .set({ ...input, updatedAt: new Date() })
+                .where(eq(studentProfiles.id, id))
+                .returning();
+            const oldEmail = before?.email?.trim();
+            if (student && 'email' in input && oldEmail && oldEmail.toLowerCase() !== (input.email ?? '').trim().toLowerCase()) {
+                const [access] = await tx.select().from(studentAccess).where(eq(studentAccess.studentProfileId, id)).limit(1);
+                await this.cleanupAuthUsers(tx, id, { keepId: access?.authUserId ?? null, emails: [oldEmail.toLowerCase()] });
+            }
+            return student;
+        });
+    }
+    async cleanupAuthUsers(tx, studentProfileId, { deleteId = null, keepId = null, emails = [] }) {
+        const emailList = sql.join(emails.map((email) => sql `${email}`), sql `, `);
+        await tx.execute(sql `SAVEPOINT auth_cleanup`);
+        try {
+            await tx.execute(sql `
+        DELETE FROM auth.users
+        WHERE id = ${deleteId}::uuid
+           OR (LOWER(email) IN (${emailList})
+               AND id IS DISTINCT FROM ${keepId}::uuid
+               AND NOT EXISTS (SELECT 1 FROM admin_users WHERE LOWER(admin_users.email) = LOWER(auth.users.email))
+               AND NOT EXISTS (SELECT 1 FROM student_profile sp WHERE LOWER(sp.email) = LOWER(auth.users.email) AND sp.id <> ${studentProfileId}::uuid)
+               AND NOT EXISTS (SELECT 1 FROM student_access sa WHERE sa.auth_user_id = auth.users.id AND sa.student_profile_id <> ${studentProfileId}::uuid))
+      `);
+            await tx.execute(sql `RELEASE SAVEPOINT auth_cleanup`);
+        }
+        catch (error) {
+            console.error('Failed to clean up auth.users:', error);
+            await tx.execute(sql `ROLLBACK TO SAVEPOINT auth_cleanup`);
+        }
     }
     async updateAccessStatus(id, status) {
         const now = new Date();
@@ -306,17 +321,9 @@ export class DrizzleStudentRepository {
                 .delete(studentProfiles)
                 .where(eq(studentProfiles.id, id))
                 .returning({ id: studentProfiles.id });
-            try {
-                if (access?.authUserId) {
-                    await tx.execute(sql `DELETE FROM auth.users WHERE id = ${access.authUserId}`);
-                }
-                else if (student.email) {
-                    await tx.execute(sql `DELETE FROM auth.users WHERE LOWER(email) = LOWER(${student.email})`);
-                }
-            }
-            catch {
-                // Continue gracefully if auth.users is inaccessible or not present
-            }
+            const prnEmail = `${student.studentId.toLowerCase().replace(/[^a-z0-9_.-]/g, '')}@student.unique`;
+            const emails = [prnEmail, student.email?.trim().toLowerCase()].filter(Boolean);
+            await this.cleanupAuthUsers(tx, id, { deleteId: access?.authUserId ?? null, emails });
             return deletedRows.length > 0;
         });
     }

@@ -1,3 +1,4 @@
+import { ApiError } from './utils/api-error.js';
 import { createServer } from 'node:http';
 import { sql } from 'drizzle-orm';
 import { env } from './config/env.js';
@@ -146,6 +147,7 @@ const tokenVerifier = {
                     }
                 } catch (err) {
                     console.error('[tokenVerifier] Error checking admin_users:', err?.message ?? err);
+                    throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Identity service is temporarily unavailable.');
                 }
             }
         }
@@ -169,8 +171,9 @@ const tokenVerifier = {
             }
             identityCache.set(identity.authUserId, { roles: identity.roles, ts: Date.now() });
         }
-        catch {
-            identity.roles = baseRoles;
+        catch (err) {
+            console.error('[tokenVerifier] Error resolving student identity:', err?.message ?? err);
+            throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Identity service is temporarily unavailable.');
         }
         return identity;
     },

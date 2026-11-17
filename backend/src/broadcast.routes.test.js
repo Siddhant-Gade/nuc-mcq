@@ -15,7 +15,7 @@ const [{ createApp }, { BroadcastService }] = await Promise.all([
 ]);
 const ADMIN_ID = '00000000-0000-4000-8000-00000000a001';
 const broadcastView = (overrides = {}) => ({
-    id: 'broadcast-1',
+    id: '00000000-0000-4000-8000-0000000000b1',
     title: 'Notice',
     message: 'Body',
     status: 'DRAFT',
@@ -243,13 +243,13 @@ test('a batch-audience broadcast without targets fails validation', async () => 
 test('publishing twice conflicts on the second attempt', async () => {
     const fixture = await startFixture();
     try {
-        const first = await fetch(`${fixture.url}/api/v1/broadcasts/broadcast-1/publish`, {
+        const first = await fetch(`${fixture.url}/api/v1/broadcasts/00000000-0000-4000-8000-0000000000b1/publish`, {
             method: 'POST',
             headers: { authorization: 'Bearer verified-token' },
         });
         assert.equal(first.status, 200);
         assert.equal((await first.json()).data.status, 'PUBLISHED');
-        const second = await fetch(`${fixture.url}/api/v1/broadcasts/broadcast-1/publish`, {
+        const second = await fetch(`${fixture.url}/api/v1/broadcasts/00000000-0000-4000-8000-0000000000b1/publish`, {
             method: 'POST',
             headers: { authorization: 'Bearer verified-token' },
         });
@@ -263,13 +263,13 @@ test('publishing twice conflicts on the second attempt', async () => {
 test('deletion is acknowledged and forwarded to the service', async () => {
     const fixture = await startFixture();
     try {
-        const response = await fetch(`${fixture.url}/api/v1/broadcasts/broadcast-1`, {
+        const response = await fetch(`${fixture.url}/api/v1/broadcasts/00000000-0000-4000-8000-0000000000b1`, {
             method: 'DELETE',
             headers: { authorization: 'Bearer verified-token' },
         });
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), { success: true, data: { deleted: true } });
-        assert.deepEqual(fixture.service.removeCalls, ['broadcast-1']);
+        assert.deepEqual(fixture.service.removeCalls, ['00000000-0000-4000-8000-0000000000b1']);
     }
     finally {
         await fixture.close();

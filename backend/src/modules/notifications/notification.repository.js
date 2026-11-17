@@ -41,6 +41,12 @@ export class DrizzleNotificationRepository {
             .returning({ id: notifications.id });
         return updated.length;
     }
+    async insertMany(records) {
+        if (records.length === 0) {
+            return;
+        }
+        await this.database.insert(notifications).values(records);
+    }
     async insert(record) {
         const [inserted] = await this.database.insert(notifications).values(record).returning();
         if (inserted === undefined) {

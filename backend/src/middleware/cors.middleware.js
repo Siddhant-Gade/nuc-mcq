@@ -5,8 +5,6 @@ export const createCorsMiddleware = (allowedOrigins) => {
         if (origin !== undefined) {
             const isAllowed =
                 allowedOriginSet.has(origin) ||
-                origin.endsWith('.vercel.app') ||
-                origin.endsWith('.onrender.com') ||
                 /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
             if (isAllowed) {

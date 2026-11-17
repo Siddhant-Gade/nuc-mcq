@@ -30,6 +30,21 @@ export class NotificationService {
      * application user ids resolved server-side; no fan-out/audience policy is
      * implemented until the product confirms notification triggers.
      */
+    /** One bulk insert per chunk of 500 recipients instead of one insert per recipient. */
+    async createMany(recipientAuthUserIds, input) {
+        const rows = recipientAuthUserIds.map((recipientAuthUserId) => ({
+            recipientAuthUserId,
+            title: input.title,
+            message: input.message,
+            type: input.type ?? 'system',
+            relatedRoute: input.relatedRoute ?? null,
+            isRead: false,
+            readAt: null,
+        }));
+        for (let i = 0; i < rows.length; i += 500) {
+            await this.repository.insertMany(rows.slice(i, i + 500));
+        }
+    }
     async create(input) {
         return this.repository.insert({
             recipientAuthUserId: input.recipientAuthUserId,
