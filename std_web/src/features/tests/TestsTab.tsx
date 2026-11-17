@@ -25,21 +25,29 @@ export const TestsTab: React.FC = () => {
   const [configTopic, setConfigTopic] = useState<QuestionTopicCode | undefined>(undefined);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
 
+  const [bankLoading, setBankLoading] = useState(true);
+
   useEffect(() => {
     let isMounted = true;
-    const load = async () => {
-      await questionBankService.loadQuestions();
-      if (isMounted) {
-        setTopicCounts(questionBankService.getTopicCounts());
-      }
+    const refresh = () => {
+      if (isMounted) setTopicCounts(questionBankService.getTopicCounts());
     };
-    load();
+    questionBankService.loadQuestions().then(() => {
+      refresh();
+      if (isMounted) setBankLoading(false);
+    });
+    // Fired when the backend question bank sync completes
+    window.addEventListener('question_bank_updated', refresh);
     return () => {
       isMounted = false;
+      window.removeEventListener('question_bank_updated', refresh);
     };
   }, []);
 
+  const bankReady = !bankLoading && Object.values(topicCounts).some((c) => c > 0);
+
   const handleStartExam = (is50Q = false) => {
+    if (!bankReady) return;
     const test = is50Q
       ? testGeneratorService.generateOfficialMscitExamTest()
       : testGeneratorService.generateExamTest();
@@ -48,6 +56,7 @@ export const TestsTab: React.FC = () => {
   };
 
   const handleStartSubjectPractice = (topic: QuestionTopicCode) => {
+    if (!bankReady) return;
     const test = testGeneratorService.generatePracticeTest({
       topics: [topic],
       totalQuestions: 15,
@@ -77,12 +86,19 @@ export const TestsTab: React.FC = () => {
             setConfigTopic(undefined);
             setIsConfigOpen(true);
           }}
-          className="px-4 py-2.5 rounded-xl bg-peach-600 hover:bg-peach-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-fit active:scale-98"
+          disabled={!bankReady}
+          className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl bg-peach-600 hover:bg-peach-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-fit active:scale-98"
         >
           <Sliders className="w-4 h-4" />
           <span>{t('btn_create_test')}</span>
         </button>
       </div>
+
+      {!bankReady && (
+        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 p-3 rounded-xl bg-amber-50 dark:bg-[#2d2114] border border-amber-200 dark:border-[#4d3a20]">
+          {bankLoading ? t('bank_loading') : t('bank_empty')}
+        </p>
+      )}
 
       {/* Official Exam Banners */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -103,7 +119,8 @@ export const TestsTab: React.FC = () => {
           <div className="pt-4 sm:pt-5 flex items-center justify-end">
             <button
               onClick={() => handleStartExam(false)}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-peach-600 hover:bg-peach-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
+              disabled={!bankReady}
+              className="disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto px-4 py-2 rounded-xl bg-peach-600 hover:bg-peach-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{t('btn_start_mock')}</span>
@@ -128,7 +145,8 @@ export const TestsTab: React.FC = () => {
           <div className="pt-4 sm:pt-5 flex items-center justify-end">
             <button
               onClick={() => handleStartExam(true)}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white text-peach-950 hover:bg-peach-50 font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
+              disabled={!bankReady}
+              className="disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto px-4 py-2 rounded-xl bg-white text-peach-950 hover:bg-peach-50 font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Start Final Exam</span>
@@ -194,7 +212,8 @@ export const TestsTab: React.FC = () => {
 
                   <button
                     onClick={() => handleStartSubjectPractice(topicKey)}
-                    className="flex-1 py-2 px-3 rounded-xl bg-peach-50 dark:bg-[#332014] hover:bg-peach-600 hover:text-white dark:hover:bg-peach-600 text-peach-700 dark:text-peach-300 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-peach-200 dark:border-[#523321] active:scale-95"
+                    disabled={!bankReady}
+                    className="disabled:opacity-50 disabled:cursor-not-allowed flex-1 py-2 px-3 rounded-xl bg-peach-50 dark:bg-[#332014] hover:bg-peach-600 hover:text-white dark:hover:bg-peach-600 text-peach-700 dark:text-peach-300 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-peach-200 dark:border-[#523321] active:scale-95"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>Practice (15Q)</span>

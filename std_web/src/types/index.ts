@@ -132,6 +132,7 @@ export interface TestResultModel {
   completedAt: string; // ISO date string
   timeTakenSeconds: number;
   studentAnswers: Record<string, number>; // questionId -> selectedOptionIndex
+  questionIds?: string[]; // every question in the attempt (answered or not), local-only
   syncStatus: SyncStatus;
   errorMessage?: string;
 }

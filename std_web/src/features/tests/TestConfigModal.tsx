@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Play, Sliders } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { QuestionTopicCode, TOPIC_CONFIG } from '../../types';
+import { questionBankService } from '../../services/questionBankService';
 import { testGeneratorService } from '../../services/testGeneratorService';
 
 interface TestConfigModalProps {
@@ -26,6 +27,15 @@ export const TestConfigModal: React.FC<TestConfigModalProps> = ({
   );
   const [questionCount, setQuestionCount] = useState<number>(15);
   const [durationMinutes, setDurationMinutes] = useState<number>(20);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedTopics(initialTopic ? [initialTopic] : allTopicKeys);
+      setStartError(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialTopic]);
 
   if (!isOpen) return null;
 
@@ -48,6 +58,10 @@ export const TestConfigModal: React.FC<TestConfigModalProps> = ({
   };
 
   const handleStart = () => {
+    if (questionBankService.getAllQuestions().length === 0) {
+      setStartError(t('bank_empty'));
+      return;
+    }
     const generated = testGeneratorService.generatePracticeTest({
       topics: selectedTopics,
       totalQuestions: questionCount,
@@ -193,6 +207,11 @@ export const TestConfigModal: React.FC<TestConfigModalProps> = ({
         </div>
 
         {/* Footer Actions */}
+        {startError && (
+          <p className="px-4 sm:px-5 pb-2 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-slate-50 dark:bg-[#1f150e] pt-2">
+            {startError}
+          </p>
+        )}
         <div className="p-3.5 sm:p-5 border-t border-slate-200 dark:border-[#38281d] bg-slate-50 dark:bg-[#1f150e] flex items-center justify-end gap-3">
           <button
             type="button"

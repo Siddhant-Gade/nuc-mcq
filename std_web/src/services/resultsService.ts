@@ -55,7 +55,7 @@ export function normalizeTestResult(raw: any, existingLocal?: TestResultModel): 
   const completedAt = raw.completedAt || raw.completed_at || existingLocal?.completedAt || new Date().toISOString();
   const timeTakenSeconds = Number(raw.timeTakenSeconds ?? raw.time_taken_seconds ?? existingLocal?.timeTakenSeconds ?? 0);
   const studentAnswers = raw.studentAnswers || raw.student_answers || existingLocal?.studentAnswers || {};
-  const syncStatus: SyncStatus = raw.syncStatus === 'PENDING' || raw.syncStatus === 'SYNCING' ? raw.syncStatus : 'SYNCED';
+  const syncStatus: SyncStatus = raw.syncStatus === 'PENDING' || raw.syncStatus === 'SYNCING' || raw.syncStatus === 'FAILED' ? raw.syncStatus : 'SYNCED';
 
   return {
     clientEventId,
@@ -73,6 +73,7 @@ export function normalizeTestResult(raw: any, existingLocal?: TestResultModel): 
     completedAt: typeof completedAt === 'string' ? completedAt : new Date(completedAt).toISOString(),
     timeTakenSeconds,
     studentAnswers,
+    questionIds: Array.isArray(raw.questionIds) ? raw.questionIds.map(String) : existingLocal?.questionIds,
     syncStatus,
     errorMessage: raw.errorMessage || raw.error_message,
   };
@@ -135,7 +136,11 @@ class ResultsService {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          this.results = parsed.map((item) => normalizeTestResult(item));
+          // A result stuck in SYNCING means the tab closed mid-request: retry it.
+          this.results = parsed.map((item) => {
+            const r = normalizeTestResult(item);
+            return r.syncStatus === 'SYNCING' ? { ...r, syncStatus: 'PENDING' as const } : r;
+          });
         } else {
           this.results = [];
         }
@@ -347,7 +352,7 @@ class ResultsService {
     );
     const averageScore = totalPct / totalTests;
     const passRate = (passCount / totalTests) * 100;
-    const pendingSyncCount = this.results.filter((r) => r.syncStatus === 'PENDING').length;
+    const pendingSyncCount = this.results.filter((r) => r.syncStatus !== 'SYNCED').length;
 
     // Gamification
     const totalCorrect = this.results.reduce((sum, r) => sum + r.correctCount, 0);

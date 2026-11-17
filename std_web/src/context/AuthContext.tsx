@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { supabase } from '../lib/supabase';
 import { authService } from '../services/authService';
 import { resultsService } from '../services/resultsService';
+import { questionBankService } from '../services/questionBankService';
 import { StudentIdentity } from '../types';
 
 export type AuthStatus = 'checking' | 'authenticated' | 'unauthorized' | 'unauthenticated';
@@ -27,6 +28,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [identity, setIdentity] = useState<StudentIdentity | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const bankSyncedRef = React.useRef(false);
+  const verifyErrorRef = React.useRef<string | null>(null);
   const statusRef = React.useRef(status);
   useEffect(() => {
     statusRef.current = status;
@@ -63,7 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await authService.signOut();
         setStatus('unauthenticated');
         setIdentity(null);
-        setError('Admin accounts cannot access the Student Portal. Please use the Admin Portal.');
+        verifyErrorRef.current = 'Admin accounts cannot access the Student Portal. Please use the Admin Portal.';
+        setError(verifyErrorRef.current);
         return 'unauthenticated';
       }
 
@@ -86,6 +90,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setStatus('authenticated');
         resultsService.setStudentContext(verified.authUserId || verified.studentId);
         void resultsService.syncFromBackend();
+        if (!bankSyncedRef.current) {
+          bankSyncedRef.current = true;
+          void questionBankService.loadQuestions().then(() => questionBankService.syncFromBackend());
+        }
         return 'authenticated';
       } else {
         setStatus('unauthorized');
@@ -111,7 +119,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIdentity(null);
         return 'unauthenticated';
       } else {
-        // Preserve state on network error or server startup
+        // Preserve an already-authenticated session on network error or server startup
+        if (httpStatus !== 403 && statusRef.current === 'authenticated') return 'authenticated';
         const nextStatus = httpStatus === 403 ? 'unauthorized' : 'unauthenticated';
         setStatus(nextStatus);
         return nextStatus;
@@ -167,33 +176,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [verifyCurrentSession]);
 
+  // Sign-in succeeded but identity verification said "unauthenticated": surface it instead of failing silently.
+  const verifyAfterSignIn = useCallback(async () => {
+    verifyErrorRef.current = null;
+    if ((await verifyCurrentSession()) === 'unauthenticated') {
+      throw new Error(verifyErrorRef.current ?? 'Signed in, but we could not verify your account. Please try again.');
+    }
+  }, [verifyCurrentSession]);
+
   const signInWithPrn = useCallback(async (prn: string, pass: string) => {
     setError(null);
-    setStatus('checking');
     try {
       await authService.signInWithPrn(prn, pass);
-      await verifyCurrentSession();
+      await verifyAfterSignIn();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Sign in failed.';
       setError(msg);
       setStatus('unauthenticated');
       throw err;
     }
-  }, [verifyCurrentSession]);
+  }, [verifyAfterSignIn]);
 
   const signUpWithPrn = useCallback(async (prn: string, pass: string) => {
     setError(null);
-    setStatus('checking');
     try {
       await authService.signUpWithPrn(prn, pass);
-      await verifyCurrentSession();
+      await verifyAfterSignIn();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed.';
       setError(msg);
       setStatus('unauthenticated');
       throw err;
     }
-  }, [verifyCurrentSession]);
+  }, [verifyAfterSignIn]);
 
   const signInWithGoogle = useCallback(async () => {
     setError(null);
@@ -208,20 +223,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogleCredential = useCallback(async (credential: string) => {
     setError(null);
-    setStatus('checking');
     try {
       await authService.signInWithGoogleCredential(credential);
-      await verifyCurrentSession();
+      await verifyAfterSignIn();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
       setError(msg);
       setStatus('unauthenticated');
       throw err;
     }
-  }, [verifyCurrentSession]);
+  }, [verifyAfterSignIn]);
 
   const signOut = useCallback(async () => {
-    resultsService.clear();
+    // Results are stored per-student; keep them so unsynced attempts survive sign-out.
     await authService.signOut();
     setStatus('unauthenticated');
     setIdentity(null);

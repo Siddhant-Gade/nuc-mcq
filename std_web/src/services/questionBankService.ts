@@ -192,6 +192,7 @@ class QuestionBankService {
         } catch {
           // Ignore
         }
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('question_bank_updated'));
       }
     } catch {
       // Keep existing

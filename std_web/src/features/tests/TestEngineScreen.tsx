@@ -35,8 +35,21 @@ export const TestEngineScreen: React.FC = () => {
   const [showQuitModal, setShowQuitModal] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const timerRef = useRef<number | null>(null);
-  const startTimeRef = useRef<number>(Date.now());
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const endsAtRef = useRef(0);
+  const startedAtRef = useRef(Date.now());
+  const autoSubmittedRef = useRef(false);
+  const submitRef = useRef<(() => void) | null>(null);
+
+  const storageKey = (name: string, testId: string) => `active_test_${name}_${testId}`;
+  const clearTestStorage = (testId: string) => {
+    sessionStorage.removeItem('active_test');
+    for (const n of ['answers', 'flagged', 'endsAt', 'startedAt']) {
+      sessionStorage.removeItem(storageKey(n, testId));
+    }
+  };
 
   useEffect(() => {
     const raw = sessionStorage.getItem('active_test');
@@ -48,62 +61,81 @@ export const TestEngineScreen: React.FC = () => {
       const parsed: GeneratedTest = JSON.parse(raw);
       setTest(parsed);
 
-      const savedAnswers = sessionStorage.getItem(`active_test_answers_${parsed.testId}`);
-      if (savedAnswers) {
-        try {
-          setAnswers(JSON.parse(savedAnswers));
-        } catch {}
-      }
+      try {
+        const savedAnswers = sessionStorage.getItem(storageKey('answers', parsed.testId));
+        if (savedAnswers) setAnswers(JSON.parse(savedAnswers));
+        const savedFlagged = sessionStorage.getItem(storageKey('flagged', parsed.testId));
+        if (savedFlagged) setFlagged(new Set<string>(JSON.parse(savedFlagged)));
+      } catch {}
 
-      const savedSeconds = sessionStorage.getItem(`active_test_time_${parsed.testId}`);
-      if (savedSeconds) {
-        const sec = parseInt(savedSeconds, 10);
-        if (!isNaN(sec) && sec > 0) {
-          setSecondsRemaining(sec);
-        } else {
-          setSecondsRemaining(parsed.durationMinutes * 60);
-        }
-      } else {
-        setSecondsRemaining(parsed.durationMinutes * 60);
-      }
-
-      startTimeRef.current = Date.now();
+      // Absolute deadline survives reloads and background-tab timer throttling.
+      const savedStart = parseInt(sessionStorage.getItem(storageKey('startedAt', parsed.testId)) || '', 10);
+      const savedEnd = parseInt(sessionStorage.getItem(storageKey('endsAt', parsed.testId)) || '', 10);
+      const now = Date.now();
+      const startedAt = savedStart > 0 ? savedStart : now;
+      const endsAt = savedEnd > 0 ? savedEnd : startedAt + parsed.durationMinutes * 60 * 1000;
+      startedAtRef.current = startedAt;
+      endsAtRef.current = endsAt;
+      sessionStorage.setItem(storageKey('startedAt', parsed.testId), String(startedAt));
+      sessionStorage.setItem(storageKey('endsAt', parsed.testId), String(endsAt));
+      setSecondsRemaining(Math.max(0, Math.ceil((endsAt - now) / 1000)));
     } catch {
       navigate('/tests');
     }
   }, [navigate]);
 
   useEffect(() => {
-    if (test?.testId && Object.keys(answers).length > 0) {
-      sessionStorage.setItem(`active_test_answers_${test.testId}`, JSON.stringify(answers));
+    if (test?.testId) {
+      sessionStorage.setItem(storageKey('answers', test.testId), JSON.stringify(answers));
     }
   }, [answers, test?.testId]);
 
   useEffect(() => {
-    if (test?.testId && secondsRemaining > 0) {
-      sessionStorage.setItem(`active_test_time_${test.testId}`, secondsRemaining.toString());
+    if (test?.testId) {
+      sessionStorage.setItem(storageKey('flagged', test.testId), JSON.stringify([...flagged]));
     }
-  }, [secondsRemaining, test?.testId]);
+  }, [flagged, test?.testId]);
 
   useEffect(() => {
-    if (secondsRemaining <= 0 && test) {
-      handleSubmitTest();
-      return;
-    }
-
-    timerRef.current = window.setInterval(() => {
-      setSecondsRemaining((prev) => Math.max(prev - 1, 0));
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+    const tick = () => {
+      if (!endsAtRef.current) return;
+      const remaining = Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000));
+      setSecondsRemaining(remaining);
+      if (remaining <= 0 && !autoSubmittedRef.current && submitRef.current) {
+        autoSubmittedRef.current = true;
+        submitRef.current();
+      }
     };
-  }, [secondsRemaining, test]);
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
 
-  if (!test || test.questions.length === 0) {
+  if (!test) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-peach-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (test.questions.length === 0) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 text-center">
+        <p className="text-sm text-slate-600 dark:text-[#d9b89f]">{t('test_no_questions')}</p>
+        <button
+          type="button"
+          onClick={() => {
+            clearTestStorage(test.testId);
+            navigate('/tests');
+          }}
+          className="px-4 py-2 rounded-xl bg-peach-600 hover:bg-peach-700 text-white text-xs font-bold cursor-pointer"
+        >
+          {t('btn_back_to_tests')}
+        </button>
       </div>
     );
   }
@@ -171,10 +203,15 @@ export const TestEngineScreen: React.FC = () => {
   };
 
   const handleSubmitTest = async () => {
-    if (!test) return;
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (!test || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
 
-    const timeTakenSeconds = Math.round((Date.now() - startTimeRef.current) / 1000);
+    const timeTakenSeconds = Math.min(
+      Math.round((Date.now() - startedAtRef.current) / 1000),
+      test.durationMinutes * 60
+    );
 
     let correctCount = 0;
     let wrongCount = 0;
@@ -209,10 +246,19 @@ export const TestEngineScreen: React.FC = () => {
       completedAt: new Date().toISOString(),
       timeTakenSeconds,
       studentAnswers: answers,
+      questionIds: test.questions.map((q) => q.id),
       syncStatus: 'PENDING',
     };
 
-    await resultsService.saveResult(result);
+    try {
+      await resultsService.saveResult(result);
+    } catch {
+      setSubmitError(t('submit_failed'));
+      setShowSubmitModal(true);
+      submittingRef.current = false;
+      setSubmitting(false);
+      return;
+    }
 
     try {
       await resultsService.syncPendingResults();
@@ -221,14 +267,12 @@ export const TestEngineScreen: React.FC = () => {
     }
 
     sessionStorage.setItem('view_result', JSON.stringify(result));
-    sessionStorage.removeItem('active_test');
-    if (test) {
-      sessionStorage.removeItem(`active_test_answers_${test.testId}`);
-      sessionStorage.removeItem(`active_test_time_${test.testId}`);
-    }
+    clearTestStorage(test.testId);
 
     navigate(`/results/${clientEventId}`);
   };
+
+  submitRef.current = handleSubmitTest;
 
   const minutes = Math.floor(secondsRemaining / 60);
   const seconds = secondsRemaining % 60;
@@ -683,10 +727,15 @@ export const TestEngineScreen: React.FC = () => {
               </div>
             )}
 
+            {submitError && (
+              <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{submitError}</p>
+            )}
+
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
+                disabled={submitting}
                 className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-[#443224] text-xs font-semibold text-slate-700 dark:text-[#d9b89f] hover:bg-slate-100 dark:hover:bg-[#2c2016] transition-colors cursor-pointer"
               >
                 {t('btn_keep_testing')}
@@ -694,9 +743,10 @@ export const TestEngineScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSubmitTest}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
+                disabled={submitting}
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
               >
-                {t('btn_confirm_submit')}
+                {submitting ? t('submitting') : t('btn_confirm_submit')}
               </button>
             </div>
           </div>
@@ -731,11 +781,7 @@ export const TestEngineScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  sessionStorage.removeItem('active_test');
-                  if (test) {
-                    sessionStorage.removeItem(`active_test_answers_${test.testId}`);
-                    sessionStorage.removeItem(`active_test_time_${test.testId}`);
-                  }
+                  clearTestStorage(test.testId);
                   navigate('/tests');
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all cursor-pointer"

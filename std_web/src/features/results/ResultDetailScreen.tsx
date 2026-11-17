@@ -24,12 +24,14 @@ export const ResultDetailScreen: React.FC = () => {
 
   const [result, setResult] = useState<TestResultModel | null>(null);
   const [questions, setQuestions] = useState<QuestionModel[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterMode, setFilterMode] = useState<'all' | 'wrong'>('all');
 
   useEffect(() => {
     let isMounted = true;
     const load = async () => {
       await questionBankService.loadQuestions();
+      if (!isMounted) return;
 
       // Check session storage first
       const rawSession = sessionStorage.getItem('view_result');
@@ -54,6 +56,10 @@ export const ResultDetailScreen: React.FC = () => {
         setResult(found);
         // Load actual QuestionModels for review (from both studentAnswers and wrongQuestionIds)
         const qIdSet = new Set<string>();
+        // Full attempt (incl. unanswered) when the result stored its question ids
+        found.questionIds?.forEach((qId) => {
+          if (qId) qIdSet.add(String(qId).trim());
+        });
         if (found.studentAnswers && typeof found.studentAnswers === 'object') {
           Object.keys(found.studentAnswers).forEach((qId) => {
             if (qId) qIdSet.add(String(qId).trim());
@@ -87,7 +93,9 @@ export const ResultDetailScreen: React.FC = () => {
         }
       }
     };
-    load();
+    load().finally(() => {
+      if (isMounted) setLoading(false);
+    });
     return () => {
       isMounted = false;
     };
@@ -129,6 +137,14 @@ export const ResultDetailScreen: React.FC = () => {
     }
     return questions;
   }, [filterMode, questions, wrongIdsSet, result]);
+
+  if (loading) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-peach-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!result) {
     return (

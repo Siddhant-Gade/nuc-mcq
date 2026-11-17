@@ -309,8 +309,10 @@ export const authService = {
     try {
       const response = await apiClient.get('/api/v1/auth/session', { withCredentials: true });
       return (response.data?.data?.identity as StudentIdentity) ?? null;
-    } catch {
-      return null;
+    } catch (e: unknown) {
+      // Only an explicit 401 means "no session"; network/5xx errors must not look like a logout.
+      if ((e as { response?: { status?: number } })?.response?.status === 401) return null;
+      throw e;
     }
   },
 

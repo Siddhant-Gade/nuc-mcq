@@ -74,6 +74,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     btn_quit: 'Quit Test',
     btn_confirm_submit: 'Confirm Submit',
     btn_keep_testing: 'Keep Testing',
+    submit_failed: 'Could not save your result. Please try again.',
+    submitting: 'Submitting...',
+    test_no_questions: 'No questions are available for this test.',
+    btn_back_to_tests: 'Back to Tests',
+    bank_loading: 'Loading the question bank...',
+    bank_empty: 'No questions are available yet. Check your connection and try again.',
 
     // Results & Score
     score_report_title: 'Score Report',
@@ -203,6 +209,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     btn_quit: 'बाहेर पडा',
     btn_confirm_submit: 'नक्की सबमिट करा',
     btn_keep_testing: 'चाचणी सुरू ठेवा',
+    submit_failed: 'तुमचा निकाल जतन करता आला नाही. कृपया पुन्हा प्रयत्न करा.',
+    submitting: 'सबमिट होत आहे...',
+    test_no_questions: 'या चाचणीसाठी प्रश्न उपलब्ध नाहीत.',
+    btn_back_to_tests: 'चाचण्यांकडे परत जा',
+    bank_loading: 'प्रश्नसंच लोड होत आहे...',
+    bank_empty: 'अद्याप प्रश्न उपलब्ध नाहीत. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
 
     // Results & Score
     score_report_title: 'गुणपत्रिका',
@@ -332,6 +344,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     btn_quit: 'बाहर निकलें',
     btn_confirm_submit: 'सबमिट करें',
     btn_keep_testing: 'टेस्ट जारी रखें',
+    submit_failed: 'आपका परिणाम सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।',
+    submitting: 'सबमिट हो रहा है...',
+    test_no_questions: 'इस टेस्ट के लिए प्रश्न उपलब्ध नहीं हैं।',
+    btn_back_to_tests: 'टेस्ट पर वापस जाएँ',
+    bank_loading: 'प्रश्न बैंक लोड हो रहा है...',
+    bank_empty: 'अभी प्रश्न उपलब्ध नहीं हैं। कनेक्शन जाँचें और पुनः प्रयास करें।',
 
     // Results & Score
     score_report_title: 'अंक तालिका',
