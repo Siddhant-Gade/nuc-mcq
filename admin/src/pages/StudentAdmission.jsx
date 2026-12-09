@@ -5,6 +5,9 @@ import { getErrorMessage } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
 import pageStyles from '../shared/styles/Page.module.css';
 import styles from './StudentAdmission.module.css';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MOBILE_REGEX = /^\d{10}$/;
+
 function generatePrn() {
     const year = new Date().getFullYear();
     const randomDigits = Math.floor(100000 + Math.random() * 900000);
@@ -29,14 +32,36 @@ export default function StudentAdmission() {
             setErrors((prev) => ({ ...prev, studentId: undefined }));
         }
     }
+    function validateField(name, value) {
+        if (name === 'studentId' && !value.trim())
+            return t('admission.errStudentIdRequired');
+        if (name === 'name' && !value.trim())
+            return t('admission.errNameRequired');
+        if (name === 'email') {
+            const trimmedEmail = value.trim();
+            if (!trimmedEmail)
+                return t('admission.errEmailRequired');
+            if (!EMAIL_REGEX.test(trimmedEmail))
+                return t('admission.errEmailInvalid');
+        }
+        if (name === 'mobile') {
+            const trimmedMobile = value.trim();
+            if (!trimmedMobile)
+                return t('admission.errMobileRequired');
+            if (!MOBILE_REGEX.test(trimmedMobile))
+                return t('admission.errMobileInvalid');
+        }
+        if (name === 'batchId' && !value)
+            return t('admission.errBatchRequired');
+        return undefined;
+    }
     function validate() {
         const e = {};
-        if (!form.studentId.trim())
-            e.studentId = t('admission.errStudentIdRequired');
-        if (!form.name.trim())
-            e.name = t('admission.errNameRequired');
-        if (!form.batchId)
-            e.batchId = t('admission.errBatchRequired');
+        for (const field of ['studentId', 'name', 'email', 'mobile', 'batchId']) {
+            const err = validateField(field, form[field]);
+            if (err)
+                e[field] = err;
+        }
         if (!form.photo)
             e.photo = t('admission.errPhotoRequired');
         else if (form.photo.size > 102400)
@@ -45,10 +70,16 @@ export default function StudentAdmission() {
     }
     function handleChange(e) {
         const { name, value } = e.target;
-        setForm((prev) => ({ ...prev, [name]: value }));
+        const nextValue = name === 'mobile' ? value.replace(/\D/g, '').slice(0, 10) : value;
+        setForm((prev) => ({ ...prev, [name]: nextValue }));
         if (errors[name]) {
-            setErrors((prev) => ({ ...prev, [name]: undefined }));
+            setErrors((prev) => ({ ...prev, [name]: validateField(name, nextValue) }));
         }
+    }
+    function handleBlur(e) {
+        const { name, value } = e.target;
+        const err = validateField(name, value);
+        setErrors((prev) => ({ ...prev, [name]: err }));
     }
     function handlePhotoChange(e) {
         const file = e.target.files?.[0] ?? null;
@@ -142,7 +173,7 @@ export default function StudentAdmission() {
           <button className={pageStyles.errorRetryBtn} onClick={() => setSubmitError(null)}>Dismiss</button>
         </div>)}
 
-      <form className={styles.formGrid} onSubmit={handleSubmit}>
+      <form className={styles.formGrid} onSubmit={handleSubmit} noValidate>
         <div className={styles.leftColumn}>
           <div className={styles.card}>
             <div className={styles.cardHeader}>
@@ -176,11 +207,13 @@ export default function StudentAdmission() {
                 </div>
                 <div className={styles.formGroup}>
                   <label className={styles.label} htmlFor="email">{t('admission.emailAddress')}</label>
-                  <input id="email" name="email" type="email" className={styles.input} placeholder="jane.doe@example.com" value={form.email} onChange={handleChange}/>
+                  <input id="email" name="email" type="email" autoComplete="email" className={`${styles.input} ${errors.email ? styles.inputError : ''}`} placeholder="jane.doe@example.com" value={form.email} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(errors.email)}/>
+                  {errors.email && <span className={styles.errorText}>{errors.email}</span>}
                 </div>
                 <div className={styles.formGroup}>
                   <label className={styles.label} htmlFor="mobile">{t('admission.mobileNumber')}</label>
-                  <input id="mobile" name="mobile" className={styles.input} placeholder="+1 (555) 000-0000" value={form.mobile} onChange={handleChange}/>
+                  <input id="mobile" name="mobile" type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" className={`${styles.input} ${errors.mobile ? styles.inputError : ''}`} placeholder="e.g. 9876543210" value={form.mobile} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(errors.mobile)}/>
+                  {errors.mobile && <span className={styles.errorText}>{errors.mobile}</span>}
                 </div>
               </div>
             </div>

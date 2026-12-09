@@ -269,6 +269,10 @@ const translations = {
     'admission.errBatchRequired': { en: 'Batch is required', mr: 'बॅच आवश्यक आहे', hi: 'बैच आवश्यक है' },
     'admission.errPhotoRequired': { en: 'Photo is compulsory', mr: 'फोटो अनिवार्य आहे', hi: 'फ़ोटो अनिवार्य है' },
     'admission.errPhotoSize': { en: 'Photo must be 100 KB or less', mr: 'फोटो 100 KB किंवा कमी असणे आवश्यक आहे', hi: 'फ़ोटो 100 KB या उससे कम होनी चाहिए' },
+    'admission.errEmailRequired': { en: 'Email is required', mr: 'ईमेल आवश्यक आहे', hi: 'ईमेल आवश्यक है' },
+    'admission.errEmailInvalid': { en: 'Please enter a valid email address', mr: 'कृपया वैध ईमेल पत्ता प्रविष्ट करा', hi: 'कृपया एक मान्य ईमेल पता दर्ज करें' },
+    'admission.errMobileRequired': { en: 'Mobile number is required', mr: 'मोबाइल नंबर आवश्यक आहे', hi: 'मोबाइल नंबर आवश्यक है' },
+    'admission.errMobileInvalid': { en: 'Mobile number must be 10 digits', mr: 'मोबाइल नंबर 10 अंकी असणे आवश्यक आहे', hi: 'मोबाइल नंबर 10 अंकों का होना चाहिए' },
     // ── Student Details ──
     'studentDetail.admissionDetails': { en: 'Admission Details', mr: 'प्रवेश तपशील', hi: 'प्रवेश विवरण' },
     'studentDetail.studentIdPrn': { en: 'Student ID / PRN', mr: 'विद्यार्थी ID / PRN', hi: 'छात्र ID / PRN' },
