@@ -11,10 +11,10 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PRN_REGEX = /^[a-zA-Z0-9_.-]+$/;
 
-function validateIdentifier(value: string): string | undefined {
+function validateIdentifier(value: string, { live = false } = {}): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) {
-    return 'Please enter your PRN, Roll Number, or email address.';
+    return live ? undefined : 'Please enter your PRN, Roll Number, or email address.';
   }
   if (trimmed.length > 100) {
     return 'PRN or email must not exceed 100 characters.';
@@ -28,18 +28,18 @@ function validateIdentifier(value: string): string | undefined {
   if (/\s/.test(trimmed)) {
     return 'PRN / Roll Number cannot contain spaces.';
   }
-  if (trimmed.length < 2) {
-    return 'PRN / Roll Number must be at least 2 characters.';
-  }
   if (!PRN_REGEX.test(trimmed)) {
     return 'PRN / Roll Number can only contain letters, numbers, dots (.), hyphens (-), or underscores (_).';
+  }
+  if (trimmed.length < 2) {
+    return 'PRN / Roll Number must be at least 2 characters.';
   }
   return undefined;
 }
 
-function validatePassword(value: string): string | undefined {
+function validatePassword(value: string, { live = false } = {}): string | undefined {
   if (!value) {
-    return 'Please enter your password.';
+    return live ? undefined : 'Please enter your password.';
   }
   if (value.trim().length === 0) {
     return 'Password cannot be only spaces.';
@@ -53,12 +53,17 @@ function validatePassword(value: string): string | undefined {
   return undefined;
 }
 
-function validateConfirmPassword(value: string, passwordValue: string, mode: 'signin' | 'signup'): string | undefined {
+function validateConfirmPassword(
+  value: string,
+  passwordValue: string,
+  mode: 'signin' | 'signup',
+  { live = false } = {}
+): string | undefined {
   if (mode !== 'signup') {
     return undefined;
   }
   if (!value) {
-    return 'Please confirm your password.';
+    return live ? undefined : 'Please confirm your password.';
   }
   if (value !== passwordValue) {
     return 'Passwords do not match.';
@@ -317,12 +322,10 @@ export const LoginScreen: React.FC = () => {
                   const nextValue = e.target.value;
                   setPrn(nextValue);
                   if (localError) setLocalError(null);
-                  if (touched.prn || fieldErrors.prn) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      prn: validateIdentifier(nextValue),
-                    }));
-                  }
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    prn: validateIdentifier(nextValue, { live: !touched.prn }),
+                  }));
                 }}
                 onBlur={() => handleFieldBlur('prn')}
                 placeholder="e.g. 20260101 or student@gmail.com"
@@ -331,7 +334,7 @@ export const LoginScreen: React.FC = () => {
                 aria-describedby={fieldErrors.prn ? 'login-prn-error' : undefined}
                 className={`w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
                   fieldErrors.prn
-                    ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                    ? 'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500'
                     : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
                 }`}
               />
@@ -360,11 +363,9 @@ export const LoginScreen: React.FC = () => {
                   if (localError) setLocalError(null);
                   setFieldErrors((prev) => ({
                     ...prev,
-                    ...(touched.password || prev.password
-                      ? { password: validatePassword(nextValue) }
-                      : {}),
-                    ...(mode === 'signup' && (touched.confirmPassword || prev.confirmPassword)
-                      ? { confirmPassword: validateConfirmPassword(confirmPassword, nextValue, mode) }
+                    password: validatePassword(nextValue, { live: !touched.password }),
+                    ...(mode === 'signup' && (confirmPassword.length > 0 || touched.confirmPassword || prev.confirmPassword)
+                      ? { confirmPassword: validateConfirmPassword(confirmPassword, nextValue, mode, { live: !touched.confirmPassword }) }
                       : {}),
                   }));
                 }}
@@ -376,7 +377,7 @@ export const LoginScreen: React.FC = () => {
                 aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                 className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
                   fieldErrors.password
-                    ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                    ? 'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500'
                     : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
                 }`}
               />
@@ -412,12 +413,10 @@ export const LoginScreen: React.FC = () => {
                     const nextValue = e.target.value;
                     setConfirmPassword(nextValue);
                     if (localError) setLocalError(null);
-                    if (touched.confirmPassword || fieldErrors.confirmPassword) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        confirmPassword: validateConfirmPassword(nextValue, password, mode),
-                      }));
-                    }
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      confirmPassword: validateConfirmPassword(nextValue, password, mode, { live: !touched.confirmPassword }),
+                    }));
                   }}
                   onBlur={() => handleFieldBlur('confirmPassword')}
                   placeholder="••••••••"
@@ -427,7 +426,7 @@ export const LoginScreen: React.FC = () => {
                   aria-describedby={fieldErrors.confirmPassword ? 'login-confirm-password-error' : undefined}
                   className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
                     fieldErrors.confirmPassword
-                      ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                      ? 'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500'
                       : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
                   }`}
                 />
