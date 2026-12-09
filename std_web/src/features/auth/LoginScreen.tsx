@@ -1,9 +1,70 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { LogIn, UserPlus, AlertCircle, ShieldCheck } from 'lucide-react';
+import { LogIn, UserPlus, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { renderGoogleSignInButton } from '../../lib/googleAuth';
+
+type FieldName = 'prn' | 'password' | 'confirmPassword';
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PRN_REGEX = /^[a-zA-Z0-9_.-]+$/;
+
+function validateIdentifier(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return 'Please enter your PRN, Roll Number, or email address.';
+  }
+  if (trimmed.length > 100) {
+    return 'PRN or email must not exceed 100 characters.';
+  }
+  if (trimmed.includes('@')) {
+    if (!EMAIL_REGEX.test(trimmed)) {
+      return 'Please enter a valid email address.';
+    }
+    return undefined;
+  }
+  if (/\s/.test(trimmed)) {
+    return 'PRN / Roll Number cannot contain spaces.';
+  }
+  if (trimmed.length < 2) {
+    return 'PRN / Roll Number must be at least 2 characters.';
+  }
+  if (!PRN_REGEX.test(trimmed)) {
+    return 'PRN / Roll Number can only contain letters, numbers, dots (.), hyphens (-), or underscores (_).';
+  }
+  return undefined;
+}
+
+function validatePassword(value: string): string | undefined {
+  if (!value) {
+    return 'Please enter your password.';
+  }
+  if (value.trim().length === 0) {
+    return 'Password cannot be only spaces.';
+  }
+  if (value.length < 6) {
+    return 'Password must be at least 6 characters long.';
+  }
+  if (value.length > 128) {
+    return 'Password must not exceed 128 characters.';
+  }
+  return undefined;
+}
+
+function validateConfirmPassword(value: string, passwordValue: string, mode: 'signin' | 'signup'): string | undefined {
+  if (mode !== 'signup') {
+    return undefined;
+  }
+  if (!value) {
+    return 'Please confirm your password.';
+  }
+  if (value !== passwordValue) {
+    return 'Passwords do not match.';
+  }
+  return undefined;
+}
 
 export const LoginScreen: React.FC = () => {
   const {
@@ -22,11 +83,18 @@ export const LoginScreen: React.FC = () => {
   const [prn, setPrn] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [gisReady, setGisReady] = useState(false);
   const googleBtnContainerRef = useRef<HTMLDivElement>(null);
+  const prnInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordInputRef = useRef<HTMLInputElement>(null);
 
   // Check URL query parameters for callback error messages
   useEffect(() => {
@@ -83,31 +151,72 @@ export const LoginScreen: React.FC = () => {
     };
   }, [clearError, navigate, signInWithGoogleCredential]);
 
+  const getValidationErrors = (
+    nextPrn = prn,
+    nextPassword = password,
+    nextConfirmPassword = confirmPassword,
+    nextMode = mode
+  ): FieldErrors => {
+    const nextErrors: FieldErrors = {};
+    const prnError = validateIdentifier(nextPrn);
+    const passwordError = validatePassword(nextPassword);
+    const confirmError = validateConfirmPassword(nextConfirmPassword, nextPassword, nextMode);
+    if (prnError) nextErrors.prn = prnError;
+    if (passwordError) nextErrors.password = passwordError;
+    if (confirmError) nextErrors.confirmPassword = confirmError;
+    return nextErrors;
+  };
+
+  const handleFieldBlur = (field: FieldName) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const allErrors = getValidationErrors();
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: allErrors[field],
+    }));
+  };
+
+  const handleModeChange = (nextMode: 'signin' | 'signup') => {
+    setMode(nextMode);
+    clearError();
+    setLocalError(null);
+    setFieldErrors({});
+    setTouched({});
+    if (nextMode === 'signin') {
+      setConfirmPassword('');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
     setLocalError(null);
 
-    const trimmedPrn = prn.trim();
-    if (!trimmedPrn) {
-      setLocalError('Please enter your PRN or Roll Number.');
+    const validationErrors = getValidationErrors();
+    setTouched({
+      prn: true,
+      password: true,
+      ...(mode === 'signup' ? { confirmPassword: true } : {}),
+    });
+    setFieldErrors(validationErrors);
+
+    if (validationErrors.prn) {
+      setLocalError(validationErrors.prn);
+      prnInputRef.current?.focus();
       return;
     }
-    if (!password) {
-      setLocalError('Please enter your password.');
+    if (validationErrors.password) {
+      setLocalError(validationErrors.password);
+      passwordInputRef.current?.focus();
+      return;
+    }
+    if (validationErrors.confirmPassword) {
+      setLocalError(validationErrors.confirmPassword);
+      confirmPasswordInputRef.current?.focus();
       return;
     }
 
-    if (mode === 'signup') {
-      if (password.length < 6) {
-        setLocalError('Password must be at least 6 characters long.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setLocalError('Passwords do not match.');
-        return;
-      }
-    }
+    const trimmedPrn = prn.trim();
 
     setSubmitting(true);
     try {
@@ -161,10 +270,7 @@ export const LoginScreen: React.FC = () => {
         <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-[#2c2016] text-xs font-semibold border border-slate-200/50 dark:border-[#443224]">
           <button
             type="button"
-            onClick={() => {
-              setMode('signin');
-              setLocalError(null);
-            }}
+            onClick={() => handleModeChange('signin')}
             className={`py-2 rounded-lg transition-all cursor-pointer ${
               mode === 'signin'
                 ? 'bg-white dark:bg-[#19120c] text-peach-700 dark:text-[#fde8d7] shadow-xs'
@@ -175,10 +281,7 @@ export const LoginScreen: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode('signup');
-              setLocalError(null);
-            }}
+            onClick={() => handleModeChange('signup')}
             className={`py-2 rounded-lg transition-all cursor-pointer ${
               mode === 'signup'
                 ? 'bg-white dark:bg-[#19120c] text-peach-700 dark:text-[#fde8d7] shadow-xs'
@@ -191,59 +294,157 @@ export const LoginScreen: React.FC = () => {
 
         {/* Error Notification */}
         {displayedError && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-[#3d171b] border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
+          <div role="alert" className="p-3 rounded-xl bg-red-50 dark:bg-[#3d171b] border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
             <div className="flex-1 leading-relaxed">{displayedError}</div>
           </div>
         )}
 
         {/* Credentials Form */}
-        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
+            <label htmlFor="login-prn" className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
               {t('input_prn')}
             </label>
             <div className="relative">
               <input
+                ref={prnInputRef}
+                id="login-prn"
                 type="text"
+                autoComplete="username"
                 value={prn}
-                onChange={(e) => setPrn(e.target.value)}
+                onChange={(e) => {
+                  const nextValue = e.target.value;
+                  setPrn(nextValue);
+                  if (localError) setLocalError(null);
+                  if (touched.prn || fieldErrors.prn) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      prn: validateIdentifier(nextValue),
+                    }));
+                  }
+                }}
+                onBlur={() => handleFieldBlur('prn')}
                 placeholder="e.g. 20260101 or student@gmail.com"
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#443224] bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 focus:ring-peach-500 transition-colors"
+                maxLength={100}
+                aria-invalid={Boolean(fieldErrors.prn)}
+                aria-describedby={fieldErrors.prn ? 'login-prn-error' : undefined}
+                className={`w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
+                  fieldErrors.prn
+                    ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                    : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
+                }`}
               />
             </div>
+            {fieldErrors.prn && (
+              <p id="login-prn-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                {fieldErrors.prn}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
               {t('input_password')}
             </label>
             <div className="relative">
               <input
-                type="password"
+                ref={passwordInputRef}
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  const nextValue = e.target.value;
+                  setPassword(nextValue);
+                  if (localError) setLocalError(null);
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    ...(touched.password || prev.password
+                      ? { password: validatePassword(nextValue) }
+                      : {}),
+                    ...(mode === 'signup' && (touched.confirmPassword || prev.confirmPassword)
+                      ? { confirmPassword: validateConfirmPassword(confirmPassword, nextValue, mode) }
+                      : {}),
+                  }));
+                }}
+                onBlur={() => handleFieldBlur('password')}
                 placeholder="••••••••"
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#443224] bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 focus:ring-peach-500 transition-colors"
+                minLength={6}
+                maxLength={128}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+                className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
+                  fieldErrors.password
+                    ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                    : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
+                }`}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:text-[#a8876e] dark:hover:text-[#fde8d7] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
+            {fieldErrors.password && (
+              <p id="login-password-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           {mode === 'signup' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
+              <label htmlFor="login-confirm-password" className="block text-xs font-semibold text-slate-700 dark:text-[#d9b89f] mb-1">
                 Confirm Password
               </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#443224] bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 focus:ring-peach-500 transition-colors"
-              />
+              <div className="relative">
+                <input
+                  ref={confirmPasswordInputRef}
+                  id="login-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    setConfirmPassword(nextValue);
+                    if (localError) setLocalError(null);
+                    if (touched.confirmPassword || fieldErrors.confirmPassword) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        confirmPassword: validateConfirmPassword(nextValue, password, mode),
+                      }));
+                    }
+                  }}
+                  onBlur={() => handleFieldBlur('confirmPassword')}
+                  placeholder="••••••••"
+                  minLength={6}
+                  maxLength={128}
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                  aria-describedby={fieldErrors.confirmPassword ? 'login-confirm-password-error' : undefined}
+                  className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-white dark:bg-[#19120c] text-slate-900 dark:text-[#fde8d7] text-sm placeholder-slate-400 dark:placeholder-[#a8876e] focus:outline-none focus:ring-2 transition-colors ${
+                    fieldErrors.confirmPassword
+                      ? 'border-red-500 dark:border-red-500 focus:ring-red-500'
+                      : 'border-slate-300 dark:border-[#443224] focus:ring-peach-500'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:text-[#a8876e] dark:hover:text-[#fde8d7] cursor-pointer"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {fieldErrors.confirmPassword && (
+                <p id="login-confirm-password-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {fieldErrors.confirmPassword}
+                </p>
+              )}
             </div>
           )}
 
