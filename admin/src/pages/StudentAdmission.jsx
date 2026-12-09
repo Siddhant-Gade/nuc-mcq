@@ -32,7 +32,7 @@ export default function StudentAdmission() {
             setErrors((prev) => ({ ...prev, studentId: undefined }));
         }
     }
-    function validateField(name, value) {
+    function validateField(name, value, { live = false } = {}) {
         if (name === 'studentId' && !value.trim())
             return t('admission.errStudentIdRequired');
         if (name === 'name' && !value.trim())
@@ -40,15 +40,18 @@ export default function StudentAdmission() {
         if (name === 'email') {
             const trimmedEmail = value.trim();
             if (!trimmedEmail)
-                return t('admission.errEmailRequired');
+                return live ? undefined : t('admission.errEmailRequired');
             if (!EMAIL_REGEX.test(trimmedEmail))
                 return t('admission.errEmailInvalid');
         }
         if (name === 'mobile') {
-            const trimmedMobile = value.trim();
-            if (!trimmedMobile)
-                return t('admission.errMobileRequired');
-            if (!MOBILE_REGEX.test(trimmedMobile))
+            if (!value)
+                return live ? undefined : t('admission.errMobileRequired');
+            if (/[^0-9]/.test(value))
+                return t('admission.errMobileLetters');
+            if (value.length > 10)
+                return t('admission.errMobileLength');
+            if (!MOBILE_REGEX.test(value))
                 return t('admission.errMobileInvalid');
         }
         if (name === 'batchId' && !value)
@@ -70,10 +73,12 @@ export default function StudentAdmission() {
     }
     function handleChange(e) {
         const { name, value } = e.target;
-        const nextValue = name === 'mobile' ? value.replace(/\D/g, '').slice(0, 10) : value;
-        setForm((prev) => ({ ...prev, [name]: nextValue }));
-        if (errors[name]) {
-            setErrors((prev) => ({ ...prev, [name]: validateField(name, nextValue) }));
+        setForm((prev) => ({ ...prev, [name]: value }));
+        if (name === 'email' || name === 'mobile') {
+            setErrors((prev) => ({ ...prev, [name]: validateField(name, value, { live: true }) }));
+        }
+        else if (errors[name]) {
+            setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
         }
     }
     function handleBlur(e) {
@@ -212,7 +217,7 @@ export default function StudentAdmission() {
                 </div>
                 <div className={styles.formGroup}>
                   <label className={styles.label} htmlFor="mobile">{t('admission.mobileNumber')}</label>
-                  <input id="mobile" name="mobile" type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" className={`${styles.input} ${errors.mobile ? styles.inputError : ''}`} placeholder="e.g. 9876543210" value={form.mobile} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(errors.mobile)}/>
+                  <input id="mobile" name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" className={`${styles.input} ${errors.mobile ? styles.inputError : ''}`} placeholder="e.g. 9876543210" value={form.mobile} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(errors.mobile)}/>
                   {errors.mobile && <span className={styles.errorText}>{errors.mobile}</span>}
                 </div>
               </div>

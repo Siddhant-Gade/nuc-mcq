@@ -273,6 +273,8 @@ const translations = {
     'admission.errEmailInvalid': { en: 'Please enter a valid email address', mr: 'कृपया वैध ईमेल पत्ता प्रविष्ट करा', hi: 'कृपया एक मान्य ईमेल पता दर्ज करें' },
     'admission.errMobileRequired': { en: 'Mobile number is required', mr: 'मोबाइल नंबर आवश्यक आहे', hi: 'मोबाइल नंबर आवश्यक है' },
     'admission.errMobileInvalid': { en: 'Mobile number must be 10 digits', mr: 'मोबाइल नंबर 10 अंकी असणे आवश्यक आहे', hi: 'मोबाइल नंबर 10 अंकों का होना चाहिए' },
+    'admission.errMobileLetters': { en: 'Invalid mobile number (digits only)', mr: 'अवैध मोबाइल नंबर (फक्त अंक आवश्यक)', hi: 'अमान्य मोबाइल नंबर (केवल अंक दर्ज करें)' },
+    'admission.errMobileLength': { en: 'Mobile number cannot exceed 10 digits', mr: 'मोबाइल नंबर 10 अंकांपेक्षा जास्त नसावा', hi: 'मोबाइल नंबर 10 अंकों से अधिक नहीं हो सकता' },
     // ── Student Details ──
     'studentDetail.admissionDetails': { en: 'Admission Details', mr: 'प्रवेश तपशील', hi: 'प्रवेश विवरण' },
     'studentDetail.studentIdPrn': { en: 'Student ID / PRN', mr: 'विद्यार्थी ID / PRN', hi: 'छात्र ID / PRN' },
